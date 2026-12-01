@@ -109,3 +109,20 @@ def test_every_lab_text_has_a_german_translation(monkeypatch):
     assert not missing, missing
     names = lambda s: {f[1] for f in string.Formatter().parse(s) if f[1]}  # noqa: E731
     assert all(names(x) == names(DE[x]) for x in texts)
+
+
+def test_summary_verdict_follows_certainty_not_score():
+    b = engine.score_result(_demo(), 'tri_tt')['befund']
+    sm = b['summary']
+    assert sm['total'] == len(b['findings'])
+    assert sm['sure_in'] + sm['sure_out'] + sm['uncertain'] + sm['unknown'] == sm['total']
+    if sm['sure_out']:
+        assert sm['verdict'] == 'adjust'
+    findings = [dict(f, certainty='sure_in') for f in b['findings']]
+    assert befund._summary(findings, 'en')['verdict'] == 'ok'
+    findings[0]['certainty'] = 'uncertain'
+    assert befund._summary(findings, 'en')['verdict'] == 'retest'
+    assert befund._summary([], 'en')['verdict'] == 'none'
+    for f in findings:
+        f['certainty'] = 'unknown'
+    assert befund._summary(findings, 'de')['text'] == "Einzelfoto: Messwerte ohne Messunsicherheit"

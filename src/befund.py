@@ -122,6 +122,26 @@ def _assessment(res, findings, lang):
     return lines
 
 
+def _summary(findings, lang):
+    """One verdict for the whole fit, from the certainty of each reading (not from the score)."""
+    count = {c: sum(f['certainty'] == c for f in findings) for c in ('sure_in', 'sure_out', 'uncertain', 'unknown')}
+    out = [f['short'] for f in findings if f['certainty'] == 'sure_out']
+    unsure = [f['short'] for f in findings if f['certainty'] == 'uncertain']
+    if not findings:
+        verdict, text = 'none', t(lang, "No readings to assess")
+    elif out:
+        verdict = 'adjust'
+        text = t(lang, "{n} outside the target: {m}", n=len(out), m=', '.join(out))
+    elif unsure:
+        verdict = 'retest'
+        text = t(lang, "In range, {n} at a limit: film again before changing {m}", n=len(unsure), m=', '.join(unsure))
+    elif count['unknown'] == len(findings):
+        verdict, text = 'unknown', t(lang, "Single photo: readings without uncertainty")
+    else:
+        verdict, text = 'ok', t(lang, "All readings clearly in range")
+    return dict(count, verdict=verdict, text=text, total=len(findings))
+
+
 def _plan(res):
     return [{'title': r['title'], 'detail': r['detail']} for r in res.get('recommendations') or []]
 
@@ -157,6 +177,7 @@ def build(res, validation=None, lang='en', cadence=(80, 95)):
         'question': _question(res, loc, lang),
         'method': _method(res, lab, validation, lang),
         'findings': findings,
+        'summary': _summary(findings, lang),
         'assessment': _assessment(res, findings, lang),
         'plan': _plan(res),
         'followup': _followup(res, validation, lang, cadence),

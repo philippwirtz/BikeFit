@@ -665,4 +665,22 @@ export const DE = {
   "Starting": "Start",
   "Queued": "In der Warteschlange",
   "Measuring · BikeFit": "Messung · BikeFit",
+  // Short finding
+  "Short finding": "Kurzbefund",
+  "Open the findings": "Zum Befund",
+  "Fit score {s} of 100": "Fit-Score {s} von 100",
+  "{a} clearly in range, {u} at a limit, {o} outside": "{a} sicher im Ziel, {u} an der Grenze, {o} außerhalb",
+  // Consistent naming: measurement / finding report
+  "My measurements": "Meine Messungen",
+  "My measurements · BikeFit": "Meine Messungen · BikeFit",
+  "New measurement · BikeFit": "Neue Messung · BikeFit",
+  "Finding report · BikeFit": "Befund · BikeFit",
+  "Loading the finding report…": "Befund wird geladen …",
+  "Loading the finding report": "Befund wird geladen",
+  "Finding report not found": "Befund nicht gefunden",
+  "Finding report for {n}": "Befund von {n}",
+  "Example finding report": "Beispielbefund",
+  "Evaluate measurement": "Messung auswerten",
+  "Camera is set up": "Kamera steht",
+  "BikeFit is open source. Angles come from a 2D video estimate and are not a medical diagnosis.": "BikeFit ist Open Source. Die Winkel stammen aus einer 2D-Videoschätzung und sind keine medizinische Diagnose.",
 };

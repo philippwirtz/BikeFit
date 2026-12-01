@@ -442,4 +442,9 @@ DE = {
         "Nullphasiger Butterworth-Tiefpass bei {f:.1f} Hz (Residualanalyse nach Winter, mindestens vier Harmonische "
         "der Trittfrequenz)",
     "Savitzky-Golay, 0.12 s window": "Savitzky-Golay, 0,12-s-Fenster",
+    "No readings to assess": "Keine Messwerte zu beurteilen",
+    "{n} outside the target: {m}": "{n} außerhalb des Ziels: {m}",
+    "In range, {n} at a limit: film again before changing {m}": "Im Ziel, {n} an der Grenze: vor einer Änderung an {m} erneut filmen",
+    "Single photo: readings without uncertainty": "Einzelfoto: Messwerte ohne Messunsicherheit",
+    "All readings clearly in range": "Alle Messwerte sicher im Zielbereich",
 }

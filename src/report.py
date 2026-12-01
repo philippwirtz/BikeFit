@@ -119,7 +119,14 @@ def _title_block(pdf, result, b, T):
         bits.append(T("Fit score {s}/100", s=result['score']))
     pdf.set_font('Helvetica', '', 10)
     pdf.set_text_color(*MUTED)
-    pdf.cell(0, 6, _txt('  ·  '.join(x for x in bits if x)), new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+    pdf.cell(0, 6, _txt(', '.join(x for x in bits if x)), new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+    sm = (b or {}).get('summary')
+    if sm:
+        tone = {'ok': TONE['ok'], 'retest': TONE['watch'], 'adjust': TONE['fix']}.get(sm['verdict'], MUTED)
+        pdf.ln(1)
+        pdf.set_font('Helvetica', 'B', 11)
+        pdf.set_text_color(*tone)
+        pdf.multi_cell(0, 6, _txt(sm['text']), align='L', new_x=XPos.LMARGIN, new_y=YPos.NEXT)
     pdf.set_text_color(*GRAPHITE)
 
 

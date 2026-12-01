@@ -109,7 +109,7 @@
       </a>
       <nav class="header-nav" aria-label="Primary">
         <a href="#/" data-nav="home">Overview</a>
-        <a href="#/fits" data-nav="fits">My fits</a>
+        <a href="#/fits" data-nav="fits">My measurements</a>
       </nav>
       <div class="header-actions">
         <button class="icon-btn" type="button" id="btn-theme" aria-label="Switch theme">
@@ -135,7 +135,7 @@
             <h1 class="t-display">Your riding position, measured like in a lab.</h1>
             <p class="t-lead">Film 30 seconds from the side. BikeFit measures every joint angle over all pedal strokes, says how certain each reading is and which source its target range rests on.</p>
             <div class="hero-actions">
-              <a class="btn btn-primary btn-lg" href="#/new">Start a measurement</a>
+              <a class="btn btn-primary btn-lg" href="#/new">New measurement</a>
               <a class="btn btn-secondary btn-lg" href="#/fit/demo" id="link-demo">Open the example report</a>
             </div>
           </div>
@@ -180,7 +180,7 @@
     <section data-view="fits" hidden>
       <div class="page">
         <div class="section-head">
-          <h1 class="t-h1">My fits</h1>
+          <h1 class="t-h1">My measurements</h1>
           <a class="btn btn-primary" href="#/new"><svg class="icon"><use href="#i-plus"/></svg>New measurement</a>
         </div>
         <div id="fits-list"></div>
@@ -191,7 +191,7 @@
     <section data-view="history" hidden>
       <div class="page">
         <div class="fit-header-main history-head">
-          <a class="back-link" href="#/fits"><svg class="icon icon-sm"><use href="#i-arrow-left"/></svg>My fits</a>
+          <a class="back-link" href="#/fits"><svg class="icon icon-sm"><use href="#i-arrow-left"/></svg>My measurements</a>
           <h1 class="t-h1" id="history-title" tabindex="-1">History</h1>
         </div>
         <div id="history-body"></div>
@@ -248,7 +248,7 @@
               <div class="rider-form" id="rider-form"></div>
               <div class="wizard-footer">
                 <button class="btn btn-ghost" type="button" data-next="welcome"><svg class="icon"><use href="#i-arrow-left"/></svg>Back</button>
-                <button class="btn btn-primary" type="button" id="btn-intake-continue">Continue to camera setup<svg class="icon"><use href="#i-arrow-right"/></svg></button>
+                <button class="btn btn-primary" type="button" id="btn-intake-continue">Continue to camera setup</button>
               </div>
             </div>
 
@@ -304,7 +304,7 @@
               </div>
               <div class="wizard-footer">
                 <button class="btn btn-ghost" type="button" data-next="rider"><svg class="icon"><use href="#i-arrow-left"/></svg>Back</button>
-                <button class="btn btn-primary" type="button" data-next="video">I'm set up<svg class="icon"><use href="#i-arrow-right"/></svg></button>
+                <button class="btn btn-primary" type="button" data-next="video">Camera is set up</button>
               </div>
             </div>
 
@@ -365,7 +365,7 @@
 
               <div class="wizard-footer">
                 <button class="btn btn-ghost" type="button" data-next="setup"><svg class="icon"><use href="#i-arrow-left"/></svg>Back</button>
-                <button class="btn btn-primary" type="submit" id="btn-analyze">Analyse my fit<svg class="icon"><use href="#i-arrow-right"/></svg></button>
+                <button class="btn btn-primary" type="submit" id="btn-analyze">Evaluate measurement</button>
               </div>
             </div>
           </form>
@@ -391,24 +391,18 @@
           </nav>
 
           <div class="run">
-            <div class="run-readout">
-              <div id="progress-logo"></div>
-              <div>
-                <span class="run-pct" id="progress-pct">0%</span>
-                <p class="run-msg" id="progress-msg" role="status">Uploading</p>
-              </div>
+            <div class="run-dial-wrap">
+              <div class="run-dial" id="progress-bar" role="progressbar" aria-labelledby="progress-title" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div>
             </div>
-            <div class="progress-track" role="progressbar" aria-labelledby="progress-title" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progress-bar">
-              <div class="progress-fill" id="progress-fill"></div>
-            </div>
-            <ol class="stage-list" id="stage-list">
-              <li data-stage="upload">Upload</li>
-              <li data-stage="detect">Pose model</li>
-              <li data-stage="track">Joint tracking</li>
-              <li data-stage="model">Stroke model</li>
-              <li data-stage="report">Finding report</li>
-            </ol>
-
+            <div class="run-side">
+              <p class="run-msg" id="progress-msg" role="status">Uploading</p>
+              <ol class="stage-list" id="stage-list">
+                <li data-stage="upload">Upload</li>
+                <li data-stage="detect">Pose model</li>
+                <li data-stage="track">Joint tracking</li>
+                <li data-stage="model">Stroke model</li>
+                <li data-stage="report">Finding report</li>
+              </ol>
             <div id="progress-error" hidden>
               <div class="error-box">
                 <svg class="icon"><use href="#i-triangle-alert"/></svg>
@@ -424,7 +418,8 @@
               <h2 class="t-h3">Log</h2>
               <ol class="run-log" id="run-log"></ol>
             </div>
-            <p class="t-small t-muted">Keep this tab open. A 30-second clip takes about a minute.</p>
+              <p class="t-small t-muted">Keep this tab open. A 30-second clip takes about a minute.</p>
+            </div>
           </div>
         </div>
       </div>
@@ -435,7 +430,7 @@
       <div class="page protocol">
         <div class="fit-header">
           <div class="fit-header-main">
-            <a class="back-link" href="#/fits"><svg class="icon icon-sm"><use href="#i-arrow-left"/></svg>My fits</a>
+            <a class="back-link" href="#/fits"><svg class="icon icon-sm"><use href="#i-arrow-left"/></svg>My measurements</a>
             <h1 class="t-h1 fit-title" tabindex="-1" id="fit-title">Fit report</h1>
             <div class="fit-meta" id="fit-meta"></div>
           </div>
@@ -448,6 +443,8 @@
             <button class="icon-btn" type="button" id="btn-delete" aria-label="Delete this fit"><svg class="icon"><use href="#i-trash-2"/></svg></button>
           </div>
         </div>
+
+        <section class="brief" id="brief" aria-label="Short finding" hidden></section>
 
         <nav class="protocol-steps" aria-label="Sections of this report" id="protocol-steps">
           <ol>
@@ -619,7 +616,7 @@
 
   <footer class="site-footer">
     <div class="site-footer-inner">
-      <span>BikeFit · open-source bike fitting · 2D video estimate, not medical advice.</span>
+      <span>BikeFit is open source. Angles come from a 2D video estimate and are not a medical diagnosis.</span>
       <button class="link-btn" type="button" id="btn-shortcuts">Keyboard shortcuts</button>
     </div>
   </footer>

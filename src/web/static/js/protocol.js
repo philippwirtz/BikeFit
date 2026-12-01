@@ -21,9 +21,12 @@ function forest(el, b, explain) {
     const iv = f.interval || [f.value, f.value];
     return { f, mid, band: [f.target[0] - mid, f.target[1] - mid], iv: [iv[0] - mid, iv[1] - mid], x: f.value - mid };
   });
-  const reach = Math.max(20, ...rows.flatMap((r) => [Math.abs(r.band[0]), r.band[1], Math.abs(r.iv[0]), Math.abs(r.iv[1])]));
-  const span = Math.ceil((reach + 3) / 10) * 10;
-  const P = (x) => `${((x + span) / (2 * span)) * 100}%`;
+  // The axis follows the target bands, not outliers: a reading far outside is drawn as an arrow at
+  // the edge so one bad value cannot squeeze every other row into a few pixels.
+  const reach = Math.max(15, ...rows.flatMap((r) => [Math.abs(r.band[0]), r.band[1], Math.min(Math.abs(r.x), 25)]));
+  const span = Math.min(30, Math.ceil((reach + 3) / 10) * 10);
+  const clip = (x) => Math.max(-span, Math.min(span, x));
+  const P = (x) => `${((clip(x) + span) / (2 * span)) * 100}%`;
   const ticks = [];
   for (let x = -span; x <= span; x += 10) ticks.push(x);
 
@@ -42,7 +45,7 @@ function forest(el, b, explain) {
           h("span", { class: "forest-zero", style: `left:${P(0)}` }),
           h("span", { class: "forest-band", style: `left:${P(band[0])};width:calc(${P(band[1])} - ${P(band[0])})` }),
           h("span", { class: "forest-ci", style: `left:${P(iv[0])};width:calc(${P(iv[1])} - ${P(iv[0])})` }),
-          h("span", { class: "forest-point", style: `left:${P(x)}` })),
+          h("span", { class: `forest-point${Math.abs(x) > span ? ` is-clipped ${x < 0 ? "left" : "right"}` : ""}`, style: `left:${P(x)}` })),
         h("span", { class: "forest-value" }, `${num(f.value)}°`, f.u != null ? h("small", {}, `±${num(f.u)}`) : ""),
         h("span", { class: "forest-verdict" }, h("span", { class: "verdict-dot" }), f.certainty_label),
         h("span", { class: "forest-evidence" }, f.evidence_label, f.refs.length ? h("sup", {}, f.refs.join(",")) : "")),
@@ -56,8 +59,32 @@ function forest(el, b, explain) {
     h("div", { class: "forest-grid" }, axis, ...body));
 }
 
+const VERDICT_TONE = { ok: "ok", retest: "watch", adjust: "fix", unknown: "na", none: "na" };
+
+/** Short finding under the title: the verdict, the readings that need attention, a jump to the findings. */
+function renderBrief(d, b) {
+  const el = $("#brief");
+  const sm = b?.summary;
+  el.hidden = !sm;
+  if (!sm) return el.replaceChildren();
+  const attention = b.findings.filter((f) => f.certainty === "sure_out" || f.certainty === "uncertain");
+  const jump = h("button", { class: "btn btn-secondary btn-sm", type: "button" }, "Open the findings");
+  jump.addEventListener("click", () => document.querySelector('[data-part="p-findings"]')?.click());
+  el.replaceChildren(
+    h("div", { class: `brief-verdict tone-${VERDICT_TONE[sm.verdict]}` }, h("span", { class: "verdict-dot" }), h("p", {}, sm.text)),
+    attention.length ? h("ul", { class: "brief-list" }, ...attention.map((f) => h("li", { class: `tone-${TONE[f.certainty]}` },
+      h("span", { class: "brief-name" }, f.short),
+      h("span", { class: "brief-value" }, `${num(f.value)}°`),
+      h("span", { class: "brief-target" }, t("target {lo}–{hi}°", { lo: f.target[0], hi: f.target[1] })),
+      h("span", { class: "brief-cert" }, f.certainty_label)))) : "",
+    h("div", { class: "brief-foot" },
+      d.score != null ? h("span", { class: "t-small t-secondary" }, t("Fit score {s} of 100", { s: d.score })) : "",
+      jump));
+}
+
 export function renderProtocol(d, config) {
   const b = d.befund;
+  renderBrief(d, b);
   const findings = $("#p-findings");
   $("#forest").hidden = !b?.findings?.length;
   if (!b) {

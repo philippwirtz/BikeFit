@@ -43,8 +43,8 @@ function trend(key, meta, fits, mdc) {
     g.append(svg("text", { class: "trend-tick", x: x(p.i), y: H - 8, "text-anchor": p === last && pts.length > 1 ? "end" : "start" }, shortDate(p.f.created))));
 
   let change = null;
-  if (pts.length > 1) {
-    const prev = pts[pts.length - 2];
+  const prev = pts.length > 1 ? pts[pts.length - 2] : null;
+  if (prev && Math.abs(last.v - prev.v) >= 0.05) {
     const d = last.v - prev.v;
     const real = mdc ? Math.abs(d) > mdc : null;
     change = h("p", { class: "trend-change" }, t("Since the fit before: {d}°", { d: `${d > 0 ? "+" : ""}${fix(d)}` }),
