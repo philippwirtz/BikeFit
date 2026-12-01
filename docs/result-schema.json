@@ -848,6 +848,19 @@
       "default": null,
       "title": "Setup"
     },
+    "training": {
+      "anyOf": [
+        {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Training"
+    },
     "parent": {
       "anyOf": [
         {

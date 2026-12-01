@@ -469,4 +469,13 @@ DE = {
     "{f}: enter a number.": "{f}: Gib eine Zahl ein.",
     "{f}: enter a value between {lo:g} and {hi:g} {u}.": "{f}: Gib einen Wert zwischen {lo:g} und {hi:g} {u} ein.",
     "Enter at least one value or a note.": "Gib mindestens einen Wert oder eine Notiz ein.",
+
+    # Training data (src/befund.py)
+    "{p:.0f} W": "{p:.0f} W",
+    "heart rate {h:.0f}": "Herzfrequenz {h:.0f}",
+    "Load during the clip": "Belastung im Clip",
+    "(training file)": "(Trainingsdatei)",
+    "Cadence from the video ({v:.0f} rpm) and from the training file ({f:.0f} rpm) differ. Check the time alignment of the training data.":
+        "Trittfrequenz aus dem Video ({v:.0f} U/min) und aus der Trainingsdatei ({f:.0f} U/min) weichen ab. Prüfe die "
+        "zeitliche Zuordnung der Trainingsdaten.",
 }

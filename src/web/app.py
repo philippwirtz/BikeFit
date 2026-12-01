@@ -25,7 +25,7 @@ from pydantic import BaseModel
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..')))
 from src import coach, engine, fitcalc, fit_profiles as fp, pose_backends as pb, report, video_export  # noqa: E402
 from src.i18n import norm as norm_lang, t  # noqa: E402
-from src import history, schema, setups, validation  # noqa: E402
+from src import history, schema, setups, training, validation  # noqa: E402
 
 VERSION = "3.0.0"
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
@@ -253,6 +253,7 @@ async def create_job(
     rider_height: Optional[float] = Form(None),
     rider_name: Optional[str] = Form(""),
     bike_name: Optional[str] = Form(""),
+    media_mtime: Optional[float] = Form(None),
     flexibility: str = Form("average"),
     pains: Optional[str] = Form(""),
     view: str = Form("side"),
@@ -302,6 +303,8 @@ async def create_job(
         with open(os.path.join(sdir, fname), 'wb') as out:
             shutil.copyfileobj(file.file, out)
         source = {'file': fname, 'name': file.filename, 'type': media_type}
+        if media_mtime:
+            source['mtime_ms'] = media_mtime
         media_path = os.path.join(sdir, fname)
         title = os.path.splitext(file.filename)[0][:60]
     elif sample_id:
@@ -529,6 +532,82 @@ def repeatability_study(req: StudyRequest):
             raise HTTPException(400, "A study belongs to one rider. Choose fits of one rider only.")
         saved = history.save_study(result, fits)
     return dict(result, saved=bool(saved))
+
+
+# --------------------------------------------------------------------------- #
+# Training data (FIT) for a clip
+# --------------------------------------------------------------------------- #
+FIT_NAME = 'training.fit'
+
+
+def _training_for(sid, data, start=None, shift=0.0):
+    sdir = _session_dir(sid)
+    fit_path = os.path.join(sdir, FIT_NAME)
+    if not os.path.isfile(fit_path):
+        raise HTTPException(404, "No training data for this measurement.")
+    duration = (data.get('quality') or {}).get('duration_s') or 0
+    try:
+        return training.build(fit_path, _media_path(sid, data), duration, data.get('track'),
+                              mtime_ms=(data.get('source') or {}).get('mtime_ms'), start_override=start, shift_s=shift)
+    except training.TrainingError as err:
+        raise HTTPException(400, str(err))
+
+
+def _store_training(sid, data, tr):
+    data['training'] = tr
+    _save(sid, data)
+    return tr
+
+
+@app.post("/api/sessions/{sid}/training")
+async def add_training(sid: str, file: UploadFile = File(...)):
+    if sid == DEMO_ID:
+        raise HTTPException(400, "The sample fit can't be changed.")
+    data = _load(sid)
+    if data.get('mode') != 'video':
+        raise HTTPException(400, "Training data can only be added to a video measurement.")
+    if not (file.filename or '').lower().endswith('.fit'):
+        raise HTTPException(400, "Choose a .fit file from your bike computer, trainer app or watch.")
+    path = os.path.join(_session_dir(sid), FIT_NAME)
+    with open(path, 'wb') as out:
+        shutil.copyfileobj(file.file, out)
+    try:
+        tr = _training_for(sid, data)
+    except HTTPException:
+        os.remove(path)
+        raise
+    return _store_training(sid, data, tr)
+
+
+class TrainingSync(BaseModel):
+    shift_s: float = 0.0
+    start: Optional[str] = None  # ISO time with offset, e.g. from the browser's local clock
+
+
+@app.post("/api/sessions/{sid}/training/sync")
+def sync_training(sid: str, req: TrainingSync):
+    data = _load(sid)
+    cur = (data.get('training') or {}).get('start')
+    if req.start:
+        start = req.start
+    elif cur:
+        start = cur
+    else:
+        raise HTTPException(400, "Set a start time for the clip.")
+    if not -3600 <= req.shift_s <= 3600:
+        raise HTTPException(400, "Shift by at most an hour at a time.")
+    return _store_training(sid, data, _training_for(sid, data, start=start, shift=req.shift_s))
+
+
+@app.delete("/api/sessions/{sid}/training")
+def delete_training(sid: str):
+    data = _load(sid)
+    path = os.path.join(_session_dir(sid), FIT_NAME)
+    if os.path.isfile(path):
+        os.remove(path)
+    data.pop('training', None)
+    _save(sid, data)
+    return {'deleted': True}
 
 
 # --------------------------------------------------------------------------- #
