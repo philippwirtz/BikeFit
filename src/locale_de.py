@@ -453,4 +453,20 @@ DE = {
     "After a change, film again. Changes in knee extension below {m:.1f}° cannot be told apart from measurement noise (MDC95 from the validation study).":
         "Nach einer Änderung erneut filmen. Änderungen der Kniestreckung unter {m:.1f}° sind vom Messrauschen nicht zu "
         "unterscheiden (MDC95 aus der Validierungsstudie).",
+
+    # Setup log (src/setups.py)
+    "Saddle height (BB to saddle top)": "Sattelhöhe (Tretlager bis Satteloberkante)",
+    "Saddle setback (saddle nose behind BB)": "Sattelversatz (Sattelspitze hinter dem Tretlager)",
+    "Saddle tilt (+ = nose up)": "Sattelneigung (+ = Spitze hoch)",
+    "Stem length": "Vorbaulänge",
+    "Stem angle": "Vorbauwinkel",
+    "Spacers under the stem": "Spacer unter dem Vorbau",
+    "Crank length": "Kurbellänge",
+    "Cleats": "Cleats",
+    "Note": "Notiz",
+    "Enter a date as YYYY-MM-DD.": "Gib ein Datum im Format JJJJ-MM-TT ein.",
+    "The date lies in the future.": "Das Datum liegt in der Zukunft.",
+    "{f}: enter a number.": "{f}: Gib eine Zahl ein.",
+    "{f}: enter a value between {lo:g} and {hi:g} {u}.": "{f}: Gib einen Wert zwischen {lo:g} und {hi:g} {u} ein.",
+    "Enter at least one value or a note.": "Gib mindestens einen Wert oder eine Notiz ein.",
 }

@@ -137,6 +137,7 @@ class FitResult(_Open):
     rider: Rider = Field(default_factory=Rider)
     befund: Optional[Befund] = None
     study: Optional[dict] = None
+    setup: Optional[List[dict]] = None
     parent: Optional[dict] = None
 
 

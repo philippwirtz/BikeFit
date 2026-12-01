@@ -832,6 +832,22 @@
       "default": null,
       "title": "Study"
     },
+    "setup": {
+      "anyOf": [
+        {
+          "items": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Setup"
+    },
     "parent": {
       "anyOf": [
         {
