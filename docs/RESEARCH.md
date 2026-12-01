@@ -91,3 +91,28 @@ at all for triathlon/TT profiles where the knee sits well forward by design.
 The idea of a front/rear check, the source list and the green/amber/red presentation were inspired by
 [bike-fit-analyzer](https://github.com/doniwirawan/bike-fit-analyzer) (PolyForm Shield license). No code or text from it
 is used here: the code is written from the definitions above.
+
+## Track smoothing
+
+Keypoint tracks are low-passed with a 2nd-order Butterworth filter run forwards and backwards (zero phase lag), the
+standard in gait and cycling labs. The cutoff comes from Winter's residual analysis per clip (Winter DA, *Biomechanics
+and Motor Control of Human Movement*, 4th ed., 2009, ch. 2), but never below 1.25 × the 4th harmonic of the measured
+pedalling frequency, because the stroke model uses four harmonics. At 90 rpm that floor is 7.5 Hz. The old fixed
+0.12 s Savitzky-Golay window remains as a fallback (`kinematics.SMOOTHING = 'savgol'`, or a frame rate too low for the
+floor).
+
+`scripts/compare_filters.py` runs both on the same keypoints. On the five example clips (December 2026):
+
+| Clip | Cutoff | Frame scatter around the knee model, SG → BW | Mean 95 % CI half-width, SG → BW | Largest reading change |
+| --- | --- | --- | --- | --- |
+| tes1 | 7.7 Hz | 1.96 → 1.84° | 0.68 → 0.71° | 0.21° |
+| tes2 | 6.4 Hz | 0.97 → 0.95° | 0.45 → 0.45° | 0.06° |
+| testvideo | 7.1 Hz | 9.49 → 9.45° | 5.98 → 5.95° | 0.25° |
+| testvideo1 | 7.6 Hz | 1.66 → 1.70° | 0.48 → 0.51° | 0.29° |
+| testvideo2 | 7.7 Hz | 2.68 → 2.73° | 0.79 → 0.78° | 0.60° |
+
+The two methods are equivalent on these clips: no reading moves by more than 0.6°, far below any target range's
+width, and neither method is consistently more precise. The residual analysis always landed below the cadence floor,
+so the floor sets the cutoff in practice. Butterworth is the default because its cutoff is documented and tied to
+cadence, not because it measured better. Whether either is closer to the truth needs reference measurements
+(goniometer or motion capture, `scripts/bland_altman.py`).

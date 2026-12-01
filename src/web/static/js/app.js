@@ -1,7 +1,7 @@
 // BikeFit Fit Studio: router and views.
 import {
   $, $$, h, icon, api, upload, toast, store, deg, mm, num0, pct, dateFmt, clock,
-  statusBadge, reducedMotion, withLang, fix,
+  reducedMotion, withLang, fix,
 } from "./util.js";
 import { poseAt, drawPose, fitCanvas, containRect } from "./overlay.js";
 import { renderStrokeChart, chartTitle } from "./chart.js";
@@ -12,6 +12,8 @@ import { createIntake } from "./intake.js";
 import { renderSimulator, renderCalc } from "./calc.js";
 import { compareTable, leftRightNotes, isLeftRight, openSideBySide, loadFit } from "./compare.js";
 import { t, getLang, setLang, initI18n } from "./i18n.js";
+import { renderProtocol, initProtocolSteps } from "./protocol.js";
+import { showHistory, riderLinks } from "./history.js";
 
 const app = {
   config: null,
@@ -25,7 +27,7 @@ const app = {
 // ======================================================================
 // Router
 // ======================================================================
-const TITLES = { home: "BikeFit · Bike fit from a phone video", fits: "My fits · BikeFit", new: "New fit · BikeFit", analyzing: "Analysing · BikeFit", fit: "Fit report · BikeFit" };
+const TITLES = { home: "BikeFit · Bike fit from a phone video", fits: "My fits · BikeFit", new: "New fit · BikeFit", analyzing: "Analysing · BikeFit", fit: "Fit report · BikeFit", history: "History · BikeFit" };
 
 function parseHash() {
   const raw = location.hash.replace(/^#\/?/, "");
@@ -37,13 +39,13 @@ function parseHash() {
 let firstRoute = true;
 async function route() {
   const { view, id, params } = parseHash();
-  const known = ["home", "fits", "new", "analyzing", "fit"];
+  const known = ["home", "fits", "new", "analyzing", "fit", "history"];
   const name = known.includes(view) ? view : "home";
   if (name !== "fit") app.player?.destroy();
   if (name !== "home") stopHero();
   closeLive();
   $$("[data-view]").forEach((s) => (s.hidden = s.dataset.view !== name));
-  $$("[data-nav]").forEach((a) => a.toggleAttribute("aria-current", a.dataset.nav === name || (name === "fit" && a.dataset.nav === "fits")));
+  $$("[data-nav]").forEach((a) => a.toggleAttribute("aria-current", a.dataset.nav === name || ((name === "fit" || name === "history") && a.dataset.nav === "fits")));
   $$("[data-nav][aria-current]").forEach((a) => a.setAttribute("aria-current", "page"));
   $("#btn-new-fit").hidden = name === "new" || name === "analyzing";
   document.title = t(TITLES[name]);
@@ -53,6 +55,7 @@ async function route() {
   else if (name === "new") showWizard(params.get("step") || (store.get("onboarded") ? "rider" : "welcome"));
   else if (name === "analyzing") watchJob(id);
   else if (name === "fit") await showFit(id);
+  else if (name === "history") await showHistory(app.config, params);
 
   if (!firstRoute) {
     window.scrollTo({ top: 0 });
@@ -189,6 +192,7 @@ async function showFits() {
     ? h("p", { class: "t-small t-muted", style: "margin-top: var(--s-6)" }, "Looking for an example? ", h("a", { href: "#/fit/demo" }, "Open the sample fit report"), ".")
     : null;
   list.replaceChildren(sessions.length ? h("ul", { class: "fit-list" }, sessions.map(fitListItem)) : emptyFits(), demoItem || "");
+  $("#fits-riders").replaceChildren((await riderLinks()) || "");
 }
 
 // ======================================================================
@@ -206,6 +210,7 @@ function applyIntake(ans) {
   if (ans.crank) store.set("crank", String(ans.crank));
   for (const k of ["inseam", "weight", "saddle", "sta"]) if (k in ans) store.set(k, ans[k] ? String(ans[k]) : "");
   if ("name" in ans) store.set("name", ans.name || "");
+  if ("bike" in ans) store.set("bike", ans.bike || "");
 }
 
 function buildWizard() {
@@ -303,6 +308,7 @@ async function submitFit(e) {
   const height = store.get("height", "");
   if (height) form.append("rider_height", height);
   form.append("rider_name", store.get("name", ""));
+  form.append("bike_name", store.get("bike", ""));
   form.append("view", $("#view-choices input:checked")?.value || "side");
   form.append("lang", getLang());
   for (const [k, field] of [["inseam", "inseam_cm"], ["weight", "weight_kg"], ["saddle", "saddle_height_mm"], ["sta", "seat_tube_deg"]]) {
@@ -456,7 +462,9 @@ function renderFitHeader(d) {
     h("span", {}, dateFmt(d.created)),
     h("span", { "aria-hidden": "true" }, "·"),
     h("span", {}, d.mode === "image" ? "Photo" : t("{n} s video", { n: num0(d.quality?.duration_s) })),
-    qBadge || "");
+    d.rider?.bike ? h("span", {}, d.rider.bike) : "",
+    qBadge || "",
+    d.id !== "demo" && d.mode !== "frontal" ? h("a", { href: `#/history?rider=${encodeURIComponent(d.rider?.name || "")}${d.rider?.bike ? `&bike=${encodeURIComponent(d.rider.bike)}` : ""}` }, "History") : "");
   const sel = $("#fit-profile");
   sel.replaceChildren(...Object.entries(app.config.profiles).map(([k, p]) => h("option", { value: k, selected: k === d.profile }, p.short)));
   $("#btn-pdf").href = withLang(`/api/sessions/${d.id}/report.pdf`);
@@ -477,10 +485,9 @@ function renderFrontal(d) {
   const f = d.frontal;
   const row = (label, value, over) => h("div", { class: "readout" }, h("div", { class: "readout-label" }, label),
     h("div", { class: "readout-value", style: over ? "color: var(--color-fix, #c0392b)" : "" }, value));
-  $("#score-card").replaceChildren(h("div", { class: "score-text" },
-    h("p", { class: "t-h2" }, d.view === "rear" ? t("Rear view (beta)") : t("Front view (beta)")),
-    h("p", { class: "t-small t-secondary" }, f.flags.length ? "Worth a closer look below." : "Nothing stands out in this clip."),
-    h("p", { class: "t-caption" }, "Hints only, no fit score. Not yet checked against real front or rear clips.")));
+  $("#score-card").replaceChildren(h("span", { class: "score-words" },
+    h("strong", {}, d.view === "rear" ? t("Rear view (beta)") : t("Front view (beta)")),
+    h("span", {}, "Hints only, no fit score. Not yet checked against real front or rear clips.")));
   const recs = d.recommendations || [];
   $("#plan").replaceChildren(recs.length
     ? h("ol", { class: "plan" }, recs.map((r, i) => h("li", { class: "plan-item", dataset: { priority: r.priority } },
@@ -497,25 +504,19 @@ function renderFrontal(d) {
   const items = (d.warnings || []).map((w) => h("li", { class: "warn" }, icon("triangle-alert"), w));
   $("#quality").replaceChildren(...items);
   $("#quality-badge").replaceChildren();
-  renderCoach(d.coach);
+  renderProtocol(d, app.config);
 }
 
 function renderSide(d) {
   if (d.mode === "frontal") return renderFrontal(d);
-  // Score
-  const [title, sub] = scoreVerdict(d.score);
-  const C = 2 * Math.PI * 48;
+  // Score: a summary of the findings, not the headline of the report
+  const [title] = scoreVerdict(d.score);
   const statuses = Object.values(d.statuses || {}).filter((s) => s !== "na");
   const inRange = statuses.filter((s) => s === "ok").length;
-  const ring = h("div", { class: "score-ring" });
-  ring.innerHTML = `<svg viewBox="0 0 112 112" aria-hidden="true"><circle class="track" cx="56" cy="56" r="48" fill="none" stroke-width="10"/><circle class="value" cx="56" cy="56" r="48" fill="none" stroke-width="10" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C}"/></svg>`;
-  ring.append(h("div", { class: "score-ring-label" }, h("div", {}, h("strong", {}, d.score ?? "–"), h("span", {}, "fit score"))));
-  $("#score-card").replaceChildren(ring,
-    h("div", { class: "score-text" },
-      h("p", { class: "t-h2" }, title),
-      h("p", { class: "t-small t-secondary" }, sub),
-      h("p", { class: "t-caption" }, t("{a} of {b} angles in range for {p}", { a: inRange, b: statuses.length, p: app.config.profiles[d.profile]?.short || d.profile_name }))));
-  requestAnimationFrame(() => ring.querySelector(".value").setAttribute("stroke-dashoffset", String(C * (1 - (d.score || 0) / 100))));
+  $("#score-card").replaceChildren(
+    h("span", { class: "score-num" }, d.score ?? "–", h("small", {}, "/100")),
+    h("span", { class: "score-words" }, h("strong", {}, title),
+      h("span", {}, t("{a} of {b} angles in range for {p}", { a: inRange, b: statuses.length, p: app.config.profiles[d.profile]?.short || d.profile_name }))));
 
   // Plan
   const recs = d.recommendations || [];
@@ -533,8 +534,7 @@ function renderSide(d) {
   renderNextStep(d);
   renderBeforeAfter(d);
 
-  // Metrics
-  $("#metrics").replaceChildren(...Object.entries(app.config.metrics).map(([k, meta]) => metricRow(d, k, meta)).filter(Boolean));
+  renderProtocol(d, app.config);
 
   // Pedalling
   const b = d.biomech || {};
@@ -564,45 +564,11 @@ function renderSide(d) {
   $("#quality").replaceChildren(...qItems.map(([ok, text]) => h("li", { class: ok ? "ok" : "warn" }, icon(ok ? "circle-check" : "triangle-alert"), text)));
   const g = q.grade;
   $("#quality-badge").replaceChildren(g ? h("span", { class: `badge ${g === "good" ? "badge-ok" : g === "fair" ? "badge-watch" : "badge-fix"}` }, `${g[0].toUpperCase()}${g.slice(1)}`) : "");
-
-  // Coach
-  renderCoach(d.coach);
-}
-
-function renderCoach(coach) {
-  $("#coach").textContent = coach?.text || "";
-}
-
-function metricRow(d, key, meta) {
-  const v = d.metrics?.[key];
-  if (!v) return null;
-  const [lo, hi] = d.ranges[key];
-  const det = d.metric_detail?.[key];
-  const ci = det?.ci;
-  const span = Math.max(hi - lo, 10);
-  let min = lo - span * 1.2, max = hi + span * 1.2;
-  min = Math.min(min, v - 4, ci ? ci[0] - 2 : v);
-  max = Math.max(max, v + 4, ci ? ci[1] + 2 : v);
-  const P = (x) => `${((x - min) / (max - min)) * 100}%`;
-  const half = ci ? (ci[1] - ci[0]) / 2 : null;
-  return h("li", { class: "metric" },
-    h("div", { class: "metric-top" },
-      h("span", { class: "metric-name" }, meta.short),
-      h("span", { class: "metric-value num" }, deg(v), half != null ? h("small", { "aria-label": t("plus or minus {n} degrees", { n: fix(half) }) }, `±${fix(half)}`) : "")),
-    h("div", { class: "metric-sub" }, h("span", {}, t("Target {lo}–{hi}°", { lo, hi })), statusBadge(d.statuses[key])),
-    h("div", { class: "gauge", role: "img", "aria-label": t("{m} {v}, target {lo} to {hi} degrees", { m: meta.short, v: deg(v), lo, hi }) },
-      h("div", { class: "gauge-band", style: `left:${P(lo)};width:calc(${P(hi)} - ${P(lo)})` }),
-      ci ? h("div", { class: "gauge-ci", style: `left:${P(ci[0])};width:calc(${P(ci[1])} - ${P(ci[0])})` }) : "",
-      h("div", { class: "gauge-pin", style: `left:${P(v)}` })),
-    h("details", {},
-      h("summary", {}, icon("chevron-right"), "What this means"),
-      h("p", {}, meta.explain),
-      det?.at_deg != null ? h("p", {}, t("Reached at {a}° of crank rotation, from {n} strokes.", { a: Math.round(det.at_deg), n: det.strokes })) : ""));
 }
 
 function renderSnapshots(d) {
   const snaps = Object.values(d.snapshots || {});
-  const card = $("#snapshots").closest(".card");
+  const card = $("#snapshots").closest(".part");
   card.hidden = !snaps.length;
   $("#snapshots").replaceChildren(...snaps.map((s) => h("figure", { class: "snap" },
     h("img", { src: s.url, alt: `${s.title}, annotated with joint angles`, loading: "lazy" }),
@@ -931,7 +897,7 @@ function startRound(d, rec) {
   // Same rider and style as before: straight to the video step. The saddle height is left empty
   // because the adjustment may just have changed it.
   const r = d.rider || {};
-  app.intake.load({ name: r.name || "", profile: d.profile, height: r.height_cm || null, crank: r.crank_mm || 172.5,
+  app.intake.load({ name: r.name || "", bike: r.bike || "", profile: d.profile, height: r.height_cm || null, crank: r.crank_mm || 172.5,
     flexibility: r.flexibility || "average", pains: r.pains || [], inseam: r.inseam_cm || null,
     weight: r.weight_kg || null, sta: r.seat_tube_deg || null, saddle: null });
   location.hash = "#/new?step=video";
@@ -1095,6 +1061,7 @@ async function boot() {
   buildWizard();
   initWizard();
   initLive();
+  initProtocolSteps();
   initSettings();
   initShortcuts();
   $("#fit-profile").addEventListener("change", (e) => rescore(e.target.value));

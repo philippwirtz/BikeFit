@@ -334,4 +334,112 @@ DE = {
     "Posture score: {s}/100": "Haltungs-Score: {s}/100",
     "Avg stroke {a:.2f} s   |   fastest stroke {fn} ({fd:.2f} s)   |   slowest stroke {sn} ({sd:.2f} s)   |   variation {cv:.0f}%":
         "Ø Umdrehung {a:.2f} s   |   schnellste {fn} ({fd:.2f} s)   |   langsamste {sn} ({sd:.2f} s)   |   Schwankung {cv:.0f} %",
+    # Measurement lab: evidence and uncertainty (src/evidence.py)
+    "Published study": "Publizierte Studie",
+    "Practitioner reference": "Praxisreferenz",
+    "Estimate": "Schätzung",
+    "Clearly in range": "Sicher im Zielbereich",
+    "Clearly outside": "Sicher außerhalb",
+    "Within measurement uncertainty of a limit": "Grenze liegt im Messfehler",
+    "Uncertainty not available": "Messunsicherheit nicht bestimmbar",
+    "Holmes method, joint-angle averages (PMC9219349)": "Holmes-Methode, mittlere Gelenkwinkel (PMC9219349)",
+    "Fonda, Sarabon & Li 2014, J Sports Sci 32:940-6: dynamic vs static knee angle; 2D video reads about 2.2° lower than 3D motion capture":
+        "Fonda, Sarabon & Li 2014, J Sports Sci 32:940-6: dynamischer vs. statischer Kniewinkel; 2D-Video misst "
+        "etwa 2,2° weniger als 3D-Bewegungsanalyse",
+    "Burt P. Bike Fit. Bloomsbury, 2014": "Burt P. Bike Fit. Bloomsbury, 2014",
+    "Practitioner joint-angle ranges (bikefitadviser.com)": "Gelenkwinkel-Bereiche aus der Praxis (bikefitadviser.com)",
+    "Barratt et al. 2016, crank length and hip/knee flexion": "Barratt et al. 2016, Kurbellänge und Hüft-/Kniebeugung",
+    "Weir 2005, J Strength Cond Res 19:231-40: ICC, SEM and minimal detectable change":
+        "Weir 2005, J Strength Cond Res 19:231-40: ICC, SEM und kleinste nachweisbare Veränderung",
+
+    # Measurement lab: finding report (src/befund.py)
+    "Side-view video": "Video von der Seite",
+    "Single photo": "Einzelfoto",
+    "good quality": "gut",
+    "fair quality": "mittel",
+    "poor quality": "schwach",
+    "Position check for {p}. Complaints: {c}.": "Positionsprüfung für {p}. Beschwerden: {c}.",
+    "none reported": "keine angegeben",
+    "Recording": "Aufnahme",
+    "Pose model": "Posenmodell",
+    "Duration": "Dauer",
+    "{s:.1f} s, {n} frames": "{s:.1f} s, {n} Bilder",
+    "Pedal strokes modelled": "Modellierte Kurbelumdrehungen",
+    "Cadence": "Trittfrequenz",
+    "{c:.0f} rpm": "{c:.0f} U/min",
+    "Scale from": "Maßstab aus",
+    "Capture quality": "Aufnahmequalität",
+    "Uncertainty": "Messunsicherheit",
+    "95 % interval from this fit's stroke model, widened to ±1.96 SEM from your repeatability study where that is larger.":
+        "95-%-Intervall aus dem Umdrehungsmodell dieser Messung, erweitert auf ±1,96 SEM aus deiner "
+        "Wiederholbarkeitsstudie, wo dieser Wert größer ist.",
+    "95 % interval from this fit's stroke model (bootstrap over pedal strokes). No repeatability study yet, so re-filming scatter is not included.":
+        "95-%-Intervall aus dem Umdrehungsmodell dieser Messung (Bootstrap über die Kurbelumdrehungen). Noch keine "
+        "Wiederholbarkeitsstudie, die Streuung bei erneutem Filmen ist daher nicht enthalten.",
+    "A single photo has no stroke model, so no uncertainty can be given.":
+        "Ein Einzelfoto hat kein Umdrehungsmodell, daher lässt sich keine Messunsicherheit angeben.",
+    "{a} of {n} readings are clearly in range, {b} clearly outside, {c} too close to a limit to call.":
+        "{a} von {n} Messwerten liegen sicher im Zielbereich, {b} sicher außerhalb, {c} zu nah an einer Grenze für "
+        "eine klare Aussage.",
+    "below": "unterhalb",
+    "above": "oberhalb",
+    "{m} is clearly {side} the target: {v:.1f}° (±{u:.1f}°), target {lo:g}–{hi:g}°.":
+        "{m} liegt sicher {side} des Zielbereichs: {v:.1f}° (±{u:.1f}°), Ziel {lo:g}–{hi:g}°.",
+    "{m}: {v:.1f}° is within the measurement uncertainty (±{u:.1f}°) of a limit. Film again before changing anything for this reading.":
+        "{m}: {v:.1f}° liegt innerhalb der Messunsicherheit (±{u:.1f}°) an einer Grenze. Vor einer Änderung wegen "
+        "dieses Werts erneut filmen.",
+    "The target range for {m} is an estimate without a published source. Only act on it if you have complaints.":
+        "Der Zielbereich für {m} ist eine Schätzung ohne publizierte Quelle. Nur bei Beschwerden danach handeln.",
+    "Capture quality is poor, so this finding is only a rough orientation.":
+        "Die Aufnahmequalität ist schwach, dieser Befund ist daher nur eine grobe Orientierung.",
+    "After a change, film again. Changes in knee extension below {m:.1f}° cannot be told apart from measurement noise (MDC95 from your repeatability study).":
+        "Nach einer Änderung erneut filmen. Änderungen der Kniestreckung unter {m:.1f}° sind vom Messrauschen nicht zu "
+        "unterscheiden (MDC95 aus deiner Wiederholbarkeitsstudie).",
+    "For a reliable before/after comparison, film three clips without changing the bike (set the camera up again in between) and save them as a repeatability study.":
+        "Für einen belastbaren Vorher-nachher-Vergleich drei Clips ohne Änderung am Rad filmen (Kamera dazwischen neu "
+        "aufstellen) und als Wiederholbarkeitsstudie speichern.",
+    "Re-test after a few rides with the new setting: same camera position, same bike on the same trainer, steady {lo}–{hi} rpm.":
+        "Kontrollmessung nach einigen Fahrten mit der neuen Einstellung: gleiche Kameraposition, gleiches Rad auf "
+        "demselben Rollentrainer, gleichmäßig {lo}–{hi} U/min.",
+    # Finding report PDF (src/report.py)
+    "MEASUREMENT LAB": "MESSLABOR",
+    "2D video measurement. Not a medical diagnosis; comfort and pain-free riding come first.":
+        "2D-Videomessung. Keine medizinische Diagnose; Komfort und schmerzfreies Fahren gehen vor.",
+    "Bike fit finding report": "Befundbericht Sitzposition",
+    "Fit score {s}/100": "Fit-Score {s}/100",
+    "Reading": "Messwert",
+    "Value ± 95 %": "Wert ± 95 %",
+    "Target": "Ziel",
+    "Rating": "Bewertung",
+    "Certainty": "Sicherheit",
+    "Evidence": "Evidenz",
+    "clearly in": "sicher im Ziel",
+    "clearly out": "sicher außerhalb",
+    "at a limit": "an der Grenze",
+    "Study": "Studie",
+    "Practice": "Praxis",
+    "Appendix: key frames": "Anhang: Schlüsselbilder",
+    "{label}: back curve {r:.1f}% of back length, rounded in {p:.0f}% of frames":
+        "{label}: Rückenwölbung {r:.1f} % der Rückenlänge, rund in {p:.0f} % der Bilder",
+    "Question": "Fragestellung",
+    "Riding style": "Fahrstil",
+    "Goal": "Ziel der Position",
+    "Flexibility": "Beweglichkeit",
+    "Complaints": "Beschwerden",
+    "Method": "Methodik",
+    "Findings": "Befund",
+    "No published ranges exist for this riding style; all targets are estimates.":
+        "Für diesen Fahrstil gibt es keine publizierten Bereiche; alle Zielwerte sind Schätzungen.",
+    "Assessment": "Beurteilung",
+    "No side-view angles could be measured.": "Es konnten keine Winkel in der Seitenansicht gemessen werden.",
+    "Plan": "Empfehlung",
+    "Nothing to change for this riding style. If you ride comfortably, leave the position as it is.":
+        "Für diesen Fahrstil gibt es nichts zu ändern. Wenn du bequem fährst, lass die Position so.",
+    "Follow-up": "Verlaufskontrolle",
+    "References": "Literatur",
+    "Smoothing": "Glättung",
+    "Zero-phase Butterworth low-pass at {f:.1f} Hz (Winter's residual analysis, at least four harmonics of the cadence)":
+        "Nullphasiger Butterworth-Tiefpass bei {f:.1f} Hz (Residualanalyse nach Winter, mindestens vier Harmonische "
+        "der Trittfrequenz)",
+    "Savitzky-Golay, 0.12 s window": "Savitzky-Golay, 0,12-s-Fenster",
 }

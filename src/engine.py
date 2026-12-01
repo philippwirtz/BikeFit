@@ -19,6 +19,8 @@ from src import kinematics as kin  # noqa: E402
 from src import posture  # noqa: E402
 from src import frontal  # noqa: E402
 from src import fitcalc  # noqa: E402
+from src import befund  # noqa: E402
+from src import validation  # noqa: E402
 from src.i18n import t, tr_item  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
@@ -252,6 +254,7 @@ def score_result(res, profile_key, flexibility='average', pains=(), lang='en'):
         recs.sort(key=lambda r: r['priority'])
     res['recommendations'] = recs
     res['posture_check'] = posture.posture_checks(res, lang)
+    res['befund'] = befund.build(res, validation.load(), lang, (CADENCE_LOW, CADENCE_HIGH))
     return res
 
 
@@ -510,6 +513,7 @@ def analyze_video(path, profile_key=fp.DEFAULT_PROFILE, progress_cb=None,
             'fps': kin_res['fps'],
             'duration_s': duration,
             'swaps_fixed': kin_res['quality'].get('swaps_fixed', 0),
+            'filter': kin_res['quality'].get('filter'),
             'side_overlap': side_ratio,
             'crank_fit_rms_pct': (100 * crank['rms'] / crank['r']) if crank else None,
             'knee_model_r2': (kin_res.get('fit_quality') or {}).get('knee', {}).get('r2'),

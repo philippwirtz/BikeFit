@@ -33,7 +33,7 @@ function chipRow(items, isOn, onPick, { multi = false, label } = {}) {
 }
 
 export function createIntake({ config, onChange }) {
-  const defaults = () => ({ name: "", profile: config.default_profile, height: null, flexibility: "average", pains: [], crank: 172.5,
+  const defaults = () => ({ name: "", bike: "", profile: config.default_profile, height: null, flexibility: "average", pains: [], crank: 172.5,
     inseam: null, weight: null, saddle: null, sta: null });
   let stored = {};
   try { stored = JSON.parse(store.get("intake", "{}")) || {}; } catch { stored = {}; }
@@ -69,6 +69,13 @@ export function createIntake({ config, onChange }) {
       placeholder: "Your first name (optional)", value: answers.name || "", "aria-label": "Name",
       oninput: (e) => set("name", e.target.value.trim().slice(0, 40)),
     });
+
+    const bikeInput = h("input", {
+      class: "input", id: "rider-bike", type: "text", autocomplete: "off", maxlength: "40",
+      placeholder: "e.g. TT bike or Gravel", value: answers.bike || "", "aria-label": "Bike",
+      oninput: (e) => set("bike", e.target.value.trim().slice(0, 40)),
+    });
+    const bikeHint = h("p", { class: "field-hint" }, "Fits of the same bike are grouped in your history. Optional.");
 
     const flexHelp = h("p", { class: "field-hint" }, config.flexibility[answers.flexibility]?.help || "");
     const flex = chipRow(Object.entries(config.flexibility).map(([value, f]) => ({ value, label: f.label, help: f.help })),
@@ -128,7 +135,8 @@ export function createIntake({ config, onChange }) {
         num("sta", "Seat-tube angle", 65, 82, 0.5, "°", "From the frame geometry; 73° if unknown.")));
 
     $("#rider-form").replaceChildren(
-      h("div", { class: "rider-grid" }, field("Name", nameInput), field("Height", heightInput, heightHint)),
+      h("div", { class: "rider-grid" }, field("Name", nameInput), field("Bike", bikeInput, bikeHint)),
+      field("Height", heightInput, heightHint),
       field("What kind of riding do you do?", profiles, profileHelp),
       field("How flexible are you? Stand with straight legs and reach for the floor.", flex, flexHelp),
       field("Does anything hurt or go numb when you ride?", pains),
