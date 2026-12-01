@@ -118,8 +118,8 @@
         <button class="icon-btn" type="button" id="btn-settings" aria-label="Open settings">
           <svg class="icon"><use href="#i-settings"/></svg>
         </button>
-        <a class="btn btn-primary btn-sm" href="#/new" id="btn-new-fit" aria-label="New fit">
-          <svg class="icon icon-sm"><use href="#i-plus"/></svg><span class="btn-label">New fit</span>
+        <a class="btn btn-primary btn-sm" href="#/new" id="btn-new-fit" aria-label="New measurement">
+          <svg class="icon icon-sm"><use href="#i-plus"/></svg><span class="btn-label">New measurement</span>
         </a>
       </div>
     </div>
@@ -181,9 +181,8 @@
       <div class="page">
         <div class="section-head">
           <h1 class="t-h1">My fits</h1>
-          <a class="btn btn-primary" href="#/new"><svg class="icon"><use href="#i-plus"/></svg>New fit</a>
+          <a class="btn btn-primary" href="#/new"><svg class="icon"><use href="#i-plus"/></svg>New measurement</a>
         </div>
-        <div id="fits-riders"></div>
         <div id="fits-list"></div>
       </div>
     </section>
@@ -205,38 +204,43 @@
         <div class="wizard">
           <div class="wizard-top">
             <a class="back-link" href="#/"><svg class="icon icon-sm"><use href="#i-arrow-left"/></svg>Cancel</a>
+            <h1 class="wizard-title">New measurement</h1>
           </div>
-          <ol class="stepper" aria-label="Fit setup progress" id="stepper">
-            <li data-step="rider"><div class="bar"></div><div class="label">1 · About you</div></li>
-            <li data-step="setup"><div class="bar"></div><div class="label">2 · Camera setup</div></li>
-            <li data-step="video"><div class="bar"></div><div class="label">3 · Your video</div></li>
-          </ol>
+          <nav class="protocol-steps wizard-steps" aria-label="Measurement protocol" id="stepper">
+            <ol>
+              <li data-steps="rider"><span class="ws"><span class="step-no">1</span>Question</span></li>
+              <li data-steps="setup video"><span class="ws"><span class="step-no">2</span>Measurement<small class="ws-sub" id="ws-sub"></small></span></li>
+              <li class="is-later"><span class="ws"><span class="step-no">3</span>Findings</span></li>
+              <li class="is-later"><span class="ws"><span class="step-no">4</span>Adjustment</span></li>
+              <li class="is-later"><span class="ws"><span class="step-no">5</span>Follow-up</span></li>
+            </ol>
+          </nav>
 
           <form id="fit-form" novalidate>
             <!-- Welcome (first visit) -->
-            <div class="card wizard-panel welcome" data-panel="welcome" hidden>
+            <div class="wizard-panel welcome" data-panel="welcome" hidden>
               <div id="welcome-logo"></div>
               <header>
-                <h1 class="t-h1" tabindex="-1">Let's get you fitted</h1>
-                <p class="t-secondary">Three short steps: tell us how you ride, set up your camera, then film 30 seconds of pedalling. Your results are ready about a minute later.</p>
+                <h2 class="t-h1" tabindex="-1">Before you start</h2>
+                <p class="t-secondary">A measurement has two parts here: the question (how you ride, what hurts) and the recording. The findings are ready about a minute after the upload.</p>
               </header>
-              <div class="need-grid">
-                <div class="need"><span class="ni"><svg class="icon"><use href="#i-phone"/></svg></span><div><strong>A phone or camera</strong><span>Propped at hip height</span></div></div>
-                <div class="need"><span class="ni"><svg class="icon"><use href="#i-bike"/></svg></span><div><strong>Your bike on a trainer</strong><span>So it stays in frame</span></div></div>
-                <div class="need"><span class="ni"><svg class="icon"><use href="#i-user"/></svg></span><div><strong>Fitted kit</strong><span>Helps find your joints</span></div></div>
-                <div class="need"><span class="ni"><svg class="icon"><use href="#i-timer"/></svg></span><div><strong>About 5 minutes</strong><span>Including setup</span></div></div>
-              </div>
+              <dl class="needs">
+                <dt>Camera</dt><dd>A phone or camera, propped at hip height</dd>
+                <dt>Bike</dt><dd>On a trainer, so it stays in frame</dd>
+                <dt>Clothing</dt><dd>Fitted, so the tracker finds your joints</dd>
+                <dt>Time</dt><dd>About five minutes including setup</dd>
+              </dl>
               <div class="welcome-actions">
-                <button class="btn btn-primary btn-lg" type="button" data-next="rider" data-onboarded>Get started<svg class="icon"><use href="#i-arrow-right"/></svg></button>
+                <button class="btn btn-primary btn-lg" type="button" data-next="rider" data-onboarded>Start with the question</button>
                 <button class="btn btn-ghost btn-lg" type="button" data-next="video" data-onboarded>Skip to upload</button>
               </div>
             </div>
 
             <!-- Step 1: rider form -->
-            <div class="card wizard-panel rider-panel" data-panel="rider" hidden>
+            <div class="wizard-panel rider-panel" data-panel="rider" hidden>
               <header class="rider-head">
                 <div>
-                  <h1 class="t-h2" tabindex="-1">About your riding</h1>
+                  <h2 class="t-h1" tabindex="-1">Question</h2>
                   <p class="t-small t-muted">Type or tap your answers. They set the targets you're scored against.</p>
                 </div>
                 <button class="btn btn-ghost btn-sm" type="button" id="btn-rider-reset"><svg class="icon icon-sm"><use href="#i-rotate-ccw"/></svg>Reset</button>
@@ -249,9 +253,9 @@
             </div>
 
             <!-- Step 2 -->
-            <div class="card wizard-panel" data-panel="setup" hidden>
+            <div class="wizard-panel" data-panel="setup" hidden>
               <header>
-                <h1 class="t-h1" tabindex="-1">Set up your camera</h1>
+                <h2 class="t-h1" tabindex="-1">Measurement: set up the camera</h2>
                 <p class="t-secondary">Good footage is most of a good fit. This takes two minutes.</p>
               </header>
               <div class="setup-grid">
@@ -305,9 +309,9 @@
             </div>
 
             <!-- Step 3 -->
-            <div class="card wizard-panel" data-panel="video" hidden>
+            <div class="wizard-panel" data-panel="video" hidden>
               <header>
-                <h1 class="t-h1" tabindex="-1">Add your video</h1>
+                <h2 class="t-h1" tabindex="-1">Measurement: add the video</h2>
                 <p class="t-secondary">MP4, MOV or WebM, 10–60 seconds. A side-on photo also works for a quick static check.</p>
               </header>
               <div class="round-banner" id="round-banner" hidden></div>

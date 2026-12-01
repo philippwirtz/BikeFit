@@ -13,18 +13,6 @@ const WARNINGS = {
 };
 const shortDate = (iso) => new Intl.DateTimeFormat(locale(), { day: "numeric", month: "short" }).format(new Date(iso));
 
-/** Links to every rider's history, for the list of fits. */
-export async function riderLinks() {
-  let riders = [];
-  try { ({ riders } = await api("/api/riders")); } catch { return null; }
-  if (!riders.length) return null;
-  return h("nav", { class: "rider-links", "aria-label": t("History by rider") },
-    h("h2", { class: "t-h3" }, "History by rider"),
-    h("ul", {}, ...riders.map((r) => h("li", {},
-      h("a", { href: `#/history?rider=${encodeURIComponent(r.name)}` }, r.name || t("Unnamed")),
-      h("span", { class: "t-muted" }, ` ${t("{n} fits", { n: r.count })}`)))));
-}
-
 /** Small multiple: one reading over time, target band from the newest fit. */
 function trend(key, meta, fits, mdc) {
   const pts = fits.map((f, i) => ({ f, i, v: f.metrics[key], iv: f.intervals[key] })).filter((p) => p.v);

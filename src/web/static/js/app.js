@@ -13,7 +13,7 @@ import { renderSimulator, renderCalc } from "./calc.js";
 import { compareTable, leftRightNotes, isLeftRight, openSideBySide, loadFit } from "./compare.js";
 import { t, getLang, setLang, initI18n } from "./i18n.js";
 import { renderProtocol, initProtocolSteps } from "./protocol.js";
-import { showHistory, riderLinks } from "./history.js";
+import { showHistory } from "./history.js";
 
 const app = {
   config: null,
@@ -60,7 +60,7 @@ async function route() {
   if (!firstRoute) {
     window.scrollTo({ top: 0 });
     const heading = $(`[data-view="${name}"] h1:not([hidden])`);
-    const panelHeading = name === "new" ? $(`[data-panel]:not([hidden]) h1`) : null;
+    const panelHeading = name === "new" ? $(`[data-panel]:not([hidden]) h2`) : null;
     (panelHeading || heading || $("#main")).focus({ preventScroll: true });
   }
   firstRoute = false;
@@ -145,14 +145,15 @@ function startHero(demo) {
   hero.raf = requestAnimationFrame(draw);
 }
 
-function fitListItem(s) {
+function fitListItem(s, grouped = false) {
   const thumb = h("img", { class: "fit-thumb", src: s.thumb, alt: "", loading: "lazy" });
   thumb.addEventListener("error", () => (thumb.style.visibility = "hidden"), { once: true });
   return h("li", {},
     h("a", { class: "fit-item", href: `#/fit/${s.id}` },
       thumb,
       h("div", { style: "min-width:0" },
-        h("div", { class: "fit-item-title" }, `${s.rider_name || s.title || t("Fit")} · ${app.config.profiles[s.profile]?.short || s.profile_name}`),
+        h("div", { class: "fit-item-title" }, grouped ? (app.config.profiles[s.profile]?.short || s.profile_name)
+          : `${s.rider_name || s.title || t("Fit")} · ${app.config.profiles[s.profile]?.short || s.profile_name}`),
         h("div", { class: "fit-item-meta" }, `${dateFmt(s.created)} · ${s.mode === "image" ? t("Photo") : t("Video")}${s.parent ? ` · ${t("re-test")}` : ""}`)),
       h("span", { class: "score-pill", "aria-label": t("Score {s}", { s: s.score ?? t("not available") }) }, s.score ?? "–")));
 }
@@ -185,14 +186,38 @@ async function showHome() {
   startHero(app.demo);
 }
 
+/** Fits grouped by rider, then bike, newest group first; each rider links to the history. */
+function groupedFits(sessions) {
+  const key = (v) => (v || "").trim().replace(/\s+/g, " ").toLowerCase();
+  const riders = new Map();
+  for (const s of sessions) {
+    const r = riders.get(key(s.rider_name)) || { name: s.rider_name || "", bikes: new Map() };
+    riders.set(key(s.rider_name), r);
+    const b = r.bikes.get(key(s.bike)) || { name: s.bike || "", fits: [] };
+    r.bikes.set(key(s.bike), b);
+    b.fits.push(s);
+  }
+  return [...riders.values()].map((r) => {
+    const count = [...r.bikes.values()].reduce((n, b) => n + b.fits.length, 0);
+    const histHref = `#/history?rider=${encodeURIComponent(r.name)}`;
+    return h("section", { class: "rider-group" },
+      h("div", { class: "rider-group-head" },
+        h("h2", { class: "t-h2" }, r.name || t("Unnamed")),
+        h("span", { class: "t-muted" }, t("{n} fits", { n: count })),
+        h("a", { class: "rider-group-link", href: histHref }, "History")),
+      ...[...r.bikes.values()].map((b) => h("div", { class: "bike-group" },
+        r.bikes.size > 1 || b.name ? h("h3", { class: "bike-name" }, b.name || t("No bike name")) : "",
+        h("ul", { class: "fit-list" }, b.fits.map((f) => fitListItem(f, true))))));
+  });
+}
+
 async function showFits() {
   const sessions = await loadSessions();
   const list = $("#fits-list");
   const demoItem = app.config?.demo_available
     ? h("p", { class: "t-small t-muted", style: "margin-top: var(--s-6)" }, "Looking for an example? ", h("a", { href: "#/fit/demo" }, "Open the sample fit report"), ".")
     : null;
-  list.replaceChildren(sessions.length ? h("ul", { class: "fit-list" }, sessions.map(fitListItem)) : emptyFits(), demoItem || "");
-  $("#fits-riders").replaceChildren((await riderLinks()) || "");
+  list.replaceChildren(...(sessions.length ? groupedFits(sessions) : [emptyFits()]), demoItem || "");
 }
 
 // ======================================================================
@@ -223,13 +248,20 @@ function showWizard(step) {
   if (step !== "welcome" && !STEPS.includes(step)) step = "rider";
   $("#stepper").hidden = step === "welcome";
   if (step === "welcome") $("#welcome-logo").replaceChildren(logoAnim({ mode: "draw", size: 156 }));
+  // Protocol bar: part 1 (question) and part 2 (measurement: camera, then video) are filled in
+  // here; findings, adjustment and follow-up follow once the analysis is done.
   const idx = STEPS.indexOf(step);
-  $$(".stepper li").forEach((li, i) => (li.dataset.state = i < idx ? "done" : i === idx ? "current" : "todo"));
-  $$(".stepper li").forEach((li, i) => li.toggleAttribute("aria-current", i === idx) && li.setAttribute("aria-current", "step"));
+  $$("#stepper [data-steps]").forEach((li) => {
+    const own = li.dataset.steps.split(" ").map((s) => STEPS.indexOf(s));
+    li.dataset.state = own.includes(idx) ? "current" : Math.max(...own) < idx ? "done" : "todo";
+    li.dataset.state === "current" ? li.setAttribute("aria-current", "step") : li.removeAttribute("aria-current");
+  });
+  $("#ws-sub").textContent = step === "setup" ? t("camera") : step === "video" ? t("video") : "";
   $$("[data-panel]").forEach((p) => (p.hidden = p.dataset.panel !== step));
   renderRoundBanner();
   // Replay the staged entrance on each step change (infrequent, so worth the motion)
   const panel = $(`[data-panel="${step}"]`);
+  panel.querySelector("h2")?.setAttribute("tabindex", "-1");
   if (step === "rider") app.intake.start();
   panel.classList.remove("enter");
   void panel.offsetWidth;
