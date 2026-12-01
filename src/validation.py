@@ -28,9 +28,11 @@ import os
 
 import numpy as np
 
+from src import config
+
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 VALIDATION_PATH = os.path.join(ROOT, 'assets', 'validation.json')
-STUDIES_DIR = os.path.join(ROOT, 'output', 'studies')
+STUDIES_DIR = os.path.join(config.data_dir(), 'studies')
 METRIC_KEYS = ('knee_ext', 'knee_flex', 'hip_closed', 'torso', 'shoulder', 'elbow')
 
 

@@ -17,9 +17,9 @@ import sys
 from datetime import datetime, timezone
 
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
-from src import validation  # noqa: E402
+from src import config, validation  # noqa: E402
 
-SESSIONS = os.path.join(validation.ROOT, 'output', 'sessions')
+SESSIONS = os.path.join(config.data_dir(), 'sessions')
 
 
 def load_result(ref):

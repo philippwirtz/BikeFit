@@ -1,0 +1,14 @@
+services:
+  bikefit:
+    build: .
+    image: bikefit:latest
+    container_name: bikefit
+    restart: unless-stopped
+    ports:
+      - "8501:8501"
+    volumes:
+      - ./data:/data            # fits, setups, studies: back this folder up
+      - ./cache:/root/.cache    # downloaded RTMPose models survive rebuilds
+    environment:
+      BIKEFIT_PASSWORD: ${BIKEFIT_PASSWORD:-}   # set in .env to require a login
+      BIKEFIT_USER: ${BIKEFIT_USER:-bikefit}
