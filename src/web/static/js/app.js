@@ -1,7 +1,7 @@
 // BikeFit Fit Studio: router and views.
 import {
   $, $$, h, icon, api, upload, toast, store, deg, mm, num0, pct, dateFmt, clock,
-  statusBadge, reducedMotion, withLang, fix,
+  reducedMotion, withLang, fix,
 } from "./util.js";
 import { poseAt, drawPose, fitCanvas, containRect } from "./overlay.js";
 import { renderStrokeChart, chartTitle } from "./chart.js";
@@ -12,6 +12,7 @@ import { createIntake } from "./intake.js";
 import { renderSimulator, renderCalc } from "./calc.js";
 import { compareTable, leftRightNotes, isLeftRight, openSideBySide, loadFit } from "./compare.js";
 import { t, getLang, setLang, initI18n } from "./i18n.js";
+import { renderProtocol, initProtocolSteps } from "./protocol.js";
 
 const app = {
   config: null,
@@ -477,10 +478,9 @@ function renderFrontal(d) {
   const f = d.frontal;
   const row = (label, value, over) => h("div", { class: "readout" }, h("div", { class: "readout-label" }, label),
     h("div", { class: "readout-value", style: over ? "color: var(--color-fix, #c0392b)" : "" }, value));
-  $("#score-card").replaceChildren(h("div", { class: "score-text" },
-    h("p", { class: "t-h2" }, d.view === "rear" ? t("Rear view (beta)") : t("Front view (beta)")),
-    h("p", { class: "t-small t-secondary" }, f.flags.length ? "Worth a closer look below." : "Nothing stands out in this clip."),
-    h("p", { class: "t-caption" }, "Hints only, no fit score. Not yet checked against real front or rear clips.")));
+  $("#score-card").replaceChildren(h("span", { class: "score-words" },
+    h("strong", {}, d.view === "rear" ? t("Rear view (beta)") : t("Front view (beta)")),
+    h("span", {}, "Hints only, no fit score. Not yet checked against real front or rear clips.")));
   const recs = d.recommendations || [];
   $("#plan").replaceChildren(recs.length
     ? h("ol", { class: "plan" }, recs.map((r, i) => h("li", { class: "plan-item", dataset: { priority: r.priority } },
@@ -497,25 +497,19 @@ function renderFrontal(d) {
   const items = (d.warnings || []).map((w) => h("li", { class: "warn" }, icon("triangle-alert"), w));
   $("#quality").replaceChildren(...items);
   $("#quality-badge").replaceChildren();
-  renderCoach(d.coach);
+  renderProtocol(d, app.config);
 }
 
 function renderSide(d) {
   if (d.mode === "frontal") return renderFrontal(d);
-  // Score
-  const [title, sub] = scoreVerdict(d.score);
-  const C = 2 * Math.PI * 48;
+  // Score: a summary of the findings, not the headline of the report
+  const [title] = scoreVerdict(d.score);
   const statuses = Object.values(d.statuses || {}).filter((s) => s !== "na");
   const inRange = statuses.filter((s) => s === "ok").length;
-  const ring = h("div", { class: "score-ring" });
-  ring.innerHTML = `<svg viewBox="0 0 112 112" aria-hidden="true"><circle class="track" cx="56" cy="56" r="48" fill="none" stroke-width="10"/><circle class="value" cx="56" cy="56" r="48" fill="none" stroke-width="10" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C}"/></svg>`;
-  ring.append(h("div", { class: "score-ring-label" }, h("div", {}, h("strong", {}, d.score ?? "–"), h("span", {}, "fit score"))));
-  $("#score-card").replaceChildren(ring,
-    h("div", { class: "score-text" },
-      h("p", { class: "t-h2" }, title),
-      h("p", { class: "t-small t-secondary" }, sub),
-      h("p", { class: "t-caption" }, t("{a} of {b} angles in range for {p}", { a: inRange, b: statuses.length, p: app.config.profiles[d.profile]?.short || d.profile_name }))));
-  requestAnimationFrame(() => ring.querySelector(".value").setAttribute("stroke-dashoffset", String(C * (1 - (d.score || 0) / 100))));
+  $("#score-card").replaceChildren(
+    h("span", { class: "score-num" }, d.score ?? "–", h("small", {}, "/100")),
+    h("span", { class: "score-words" }, h("strong", {}, title),
+      h("span", {}, t("{a} of {b} angles in range for {p}", { a: inRange, b: statuses.length, p: app.config.profiles[d.profile]?.short || d.profile_name }))));
 
   // Plan
   const recs = d.recommendations || [];
@@ -533,8 +527,7 @@ function renderSide(d) {
   renderNextStep(d);
   renderBeforeAfter(d);
 
-  // Metrics
-  $("#metrics").replaceChildren(...Object.entries(app.config.metrics).map(([k, meta]) => metricRow(d, k, meta)).filter(Boolean));
+  renderProtocol(d, app.config);
 
   // Pedalling
   const b = d.biomech || {};
@@ -564,69 +557,11 @@ function renderSide(d) {
   $("#quality").replaceChildren(...qItems.map(([ok, text]) => h("li", { class: ok ? "ok" : "warn" }, icon(ok ? "circle-check" : "triangle-alert"), text)));
   const g = q.grade;
   $("#quality-badge").replaceChildren(g ? h("span", { class: `badge ${g === "good" ? "badge-ok" : g === "fair" ? "badge-watch" : "badge-fix"}` }, `${g[0].toUpperCase()}${g.slice(1)}`) : "");
-
-  // Coach
-  renderCoach(d.coach);
-}
-
-function renderCoach(coach) {
-  $("#coach").textContent = coach?.text || "";
-}
-
-function metricRow(d, key, meta) {
-  const v = d.metrics?.[key];
-  if (!v) return null;
-  const [lo, hi] = d.ranges[key];
-  const det = d.metric_detail?.[key];
-  const ci = det?.ci;
-  const span = Math.max(hi - lo, 10);
-  let min = lo - span * 1.2, max = hi + span * 1.2;
-  min = Math.min(min, v - 4, ci ? ci[0] - 2 : v);
-  max = Math.max(max, v + 4, ci ? ci[1] + 2 : v);
-  const P = (x) => `${((x - min) / (max - min)) * 100}%`;
-  // Same ± as the finding report: the larger side of the uncertainty interval
-  const half = d.befund?.findings?.find((x) => x.key === key)?.u ?? (ci ? (ci[1] - ci[0]) / 2 : null);
-  return h("li", { class: "metric" },
-    h("div", { class: "metric-top" },
-      h("span", { class: "metric-name" }, meta.short),
-      h("span", { class: "metric-value num" }, deg(v), half != null ? h("small", { "aria-label": t("plus or minus {n} degrees", { n: fix(half) }) }, `±${fix(half)}`) : "")),
-    h("div", { class: "metric-sub" }, h("span", {}, t("Target {lo}–{hi}°", { lo, hi })), statusBadge(d.statuses[key])),
-    labLine(d, key),
-    h("div", { class: "gauge", role: "img", "aria-label": t("{m} {v}, target {lo} to {hi} degrees", { m: meta.short, v: deg(v), lo, hi }) },
-      h("div", { class: "gauge-band", style: `left:${P(lo)};width:calc(${P(hi)} - ${P(lo)})` }),
-      ci ? h("div", { class: "gauge-ci", style: `left:${P(ci[0])};width:calc(${P(ci[1])} - ${P(ci[0])})` }) : "",
-      h("div", { class: "gauge-pin", style: `left:${P(v)}` })),
-    h("details", {},
-      h("summary", {}, icon("chevron-right"), "What this means"),
-      h("p", {}, meta.explain),
-      det?.at_deg != null ? h("p", {}, t("Reached at {a}° of crank rotation, from {n} strokes.", { a: Math.round(det.at_deg), n: det.strokes })) : "",
-      labSources(d, key)));
-}
-
-const CERTAINTY_TONE = { sure_in: "ok", sure_out: "fix", uncertain: "watch", unknown: "" };
-
-/** Measurement lab: is the whole uncertainty interval on one side of a limit, and how well is the target backed? */
-function labLine(d, key) {
-  const f = d.befund?.findings?.find((x) => x.key === key);
-  if (!f) return "";
-  return h("div", { class: "metric-lab" },
-    h("span", { class: `lab-certainty lab-${CERTAINTY_TONE[f.certainty] || "na"}` }, f.certainty_label),
-    h("span", { class: `lab-evidence lab-ev-${f.evidence}`, title: t("Strength of the source behind the target range") },
-      f.evidence_label, f.refs.length ? ` [${f.refs.join(", ")}]` : ""));
-}
-
-function labSources(d, key) {
-  const f = d.befund?.findings?.find((x) => x.key === key);
-  const refs = (f?.refs || []).map((n) => d.befund.references.find((r) => r.n === n)).filter(Boolean);
-  if (!refs.length) return f ? h("p", { class: "t-small t-secondary" }, "No published source for this range: treat it as an estimate.") : "";
-  return h("ol", { class: "lab-refs" }, ...refs.map((r) => h("li", { value: r.n },
-    r.url ? h("a", { href: r.url, target: "_blank", rel: "noopener" }, r.short) : r.short,
-    h("span", { class: "t-muted" }, ` · ${r.level_label}`))));
 }
 
 function renderSnapshots(d) {
   const snaps = Object.values(d.snapshots || {});
-  const card = $("#snapshots").closest(".card");
+  const card = $("#snapshots").closest(".part");
   card.hidden = !snaps.length;
   $("#snapshots").replaceChildren(...snaps.map((s) => h("figure", { class: "snap" },
     h("img", { src: s.url, alt: `${s.title}, annotated with joint angles`, loading: "lazy" }),
@@ -1119,6 +1054,7 @@ async function boot() {
   buildWizard();
   initWizard();
   initLive();
+  initProtocolSteps();
   initSettings();
   initShortcuts();
   $("#fit-profile").addEventListener("change", (e) => rescore(e.target.value));

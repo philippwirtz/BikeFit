@@ -538,4 +538,48 @@ export const DE = {
   // Measurement lab
   "Strength of the source behind the target range": "Belegstärke der Quelle hinter dem Zielbereich",
   "No published source for this range: treat it as an estimate.": "Keine publizierte Quelle für diesen Bereich: als Schätzung behandeln.",
+  // Home: measurement lab
+  "Your riding position, measured like in a lab.": "Deine Sitzposition, gemessen wie im Labor.",
+  "Film 30 seconds from the side. BikeFit measures every joint angle over all pedal strokes, says how certain each reading is and which source its target range rests on.":
+    "Filme 30 Sekunden von der Seite. BikeFit misst jeden Gelenkwinkel über alle Kurbelumdrehungen und sagt dir, wie sicher jeder Wert ist und auf welcher Quelle sein Zielbereich beruht.",
+  "Start a measurement": "Messung starten",
+  "Open the example report": "Beispielbefund öffnen",
+  "Animated pose tracking of a rider from the example ride": "Animierte Posenerkennung einer Fahrerin aus der Beispielfahrt",
+  "Example ride, live model": "Beispielfahrt, Live-Modell",
+  "How a measurement runs": "So läuft eine Messung ab",
+  "Question": "Fragestellung",
+  "Riding style, flexibility and complaints. They set the target ranges.": "Fahrstil, Beweglichkeit und Beschwerden. Sie legen die Zielbereiche fest.",
+  "Measurement": "Messung",
+  "Phone side-on at hip height, bike on a trainer, 30 seconds at a steady cadence.": "Handy seitlich auf Hüfthöhe, Rad auf der Rolle, 30 Sekunden gleichmäßig treten.",
+  "Findings": "Befund",
+  "Every angle with its 95 % interval, compared with a target range and its source.": "Jeder Winkel mit 95-%-Intervall, verglichen mit einem Zielbereich und dessen Quelle.",
+  "Adjustment": "Anpassung",
+  "One change at a time, in millimetres, with a prediction of what it does.": "Eine Änderung nach der anderen, in Millimetern, mit Vorhersage der Wirkung.",
+  "Follow-up": "Verlaufskontrolle",
+  "Film again and see whether the change is larger than measurement noise.": "Erneut filmen und sehen, ob die Änderung größer ist als das Messrauschen.",
+  "Recent measurements": "Letzte Messungen",
+  "All measurements": "Alle Messungen",
+  "Videos and results stay on this computer. Nothing is uploaded, and no account or API key is needed.":
+    "Videos und Ergebnisse bleiben auf diesem Rechner. Nichts wird hochgeladen, kein Konto und kein API-Schlüssel nötig.",
+
+  // Fit report as a protocol
+  "Sections of this report": "Abschnitte dieses Befunds",
+  "Assessment": "Beurteilung",
+  "Sources of the target ranges": "Quellen der Zielbereiche",
+  "Plan, one change at a time": "Plan, eine Änderung nach der anderen",
+  "Goal": "Ziel der Position",
+  "Complaints": "Beschwerden",
+  "none reported": "keine angegeben",
+  "Recording": "Aufnahme",
+  "Front or rear video (beta)": "Video von vorne oder hinten (Beta)",
+  "Front and rear clips give hints only, listed under Adjustment. There are no target ranges to compare with.":
+    "Clips von vorne oder hinten liefern nur Hinweise, aufgeführt unter Anpassung. Es gibt keine Zielbereiche zum Vergleich.",
+  "No side-view angles could be measured.": "Es konnten keine Winkel in der Seitenansicht gemessen werden.",
+  "No published ranges exist for this riding style; all targets are estimates.": "Für diesen Fahrstil gibt es keine publizierten Bereiche; alle Zielwerte sind Schätzungen.",
+  "All readings on one scale: degrees away from the middle of each target range. Band = target, line = 95 % interval, square = reading.":
+    "Alle Messwerte auf einer Skala: Abstand in Grad zur Mitte des jeweiligen Zielbereichs. Band = Ziel, Linie = 95-%-Intervall, Quadrat = Messwert.",
+  "target middle": "Zielmitte",
+  "target {lo}–{hi}°": "Ziel {lo}–{hi}°",
+  "{m}: {v}°, 95 % interval {a} to {b}°, target {lo} to {hi}°. {c}.": "{m}: {v}°, 95-%-Intervall {a} bis {b}°, Ziel {lo} bis {hi}°. {c}.",
+  "Rating against the target alone: {s}.": "Bewertung nur gegen den Zielbereich: {s}.",
 };
