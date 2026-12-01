@@ -13,6 +13,7 @@ import { renderSimulator, renderCalc } from "./calc.js";
 import { compareTable, leftRightNotes, isLeftRight, openSideBySide, loadFit } from "./compare.js";
 import { t, getLang, setLang, initI18n } from "./i18n.js";
 import { renderProtocol, initProtocolSteps } from "./protocol.js";
+import { showHistory, riderLinks } from "./history.js";
 
 const app = {
   config: null,
@@ -26,7 +27,7 @@ const app = {
 // ======================================================================
 // Router
 // ======================================================================
-const TITLES = { home: "BikeFit · Bike fit from a phone video", fits: "My fits · BikeFit", new: "New fit · BikeFit", analyzing: "Analysing · BikeFit", fit: "Fit report · BikeFit" };
+const TITLES = { home: "BikeFit · Bike fit from a phone video", fits: "My fits · BikeFit", new: "New fit · BikeFit", analyzing: "Analysing · BikeFit", fit: "Fit report · BikeFit", history: "History · BikeFit" };
 
 function parseHash() {
   const raw = location.hash.replace(/^#\/?/, "");
@@ -38,13 +39,13 @@ function parseHash() {
 let firstRoute = true;
 async function route() {
   const { view, id, params } = parseHash();
-  const known = ["home", "fits", "new", "analyzing", "fit"];
+  const known = ["home", "fits", "new", "analyzing", "fit", "history"];
   const name = known.includes(view) ? view : "home";
   if (name !== "fit") app.player?.destroy();
   if (name !== "home") stopHero();
   closeLive();
   $$("[data-view]").forEach((s) => (s.hidden = s.dataset.view !== name));
-  $$("[data-nav]").forEach((a) => a.toggleAttribute("aria-current", a.dataset.nav === name || (name === "fit" && a.dataset.nav === "fits")));
+  $$("[data-nav]").forEach((a) => a.toggleAttribute("aria-current", a.dataset.nav === name || ((name === "fit" || name === "history") && a.dataset.nav === "fits")));
   $$("[data-nav][aria-current]").forEach((a) => a.setAttribute("aria-current", "page"));
   $("#btn-new-fit").hidden = name === "new" || name === "analyzing";
   document.title = t(TITLES[name]);
@@ -54,6 +55,7 @@ async function route() {
   else if (name === "new") showWizard(params.get("step") || (store.get("onboarded") ? "rider" : "welcome"));
   else if (name === "analyzing") watchJob(id);
   else if (name === "fit") await showFit(id);
+  else if (name === "history") await showHistory(app.config, params);
 
   if (!firstRoute) {
     window.scrollTo({ top: 0 });
@@ -190,6 +192,7 @@ async function showFits() {
     ? h("p", { class: "t-small t-muted", style: "margin-top: var(--s-6)" }, "Looking for an example? ", h("a", { href: "#/fit/demo" }, "Open the sample fit report"), ".")
     : null;
   list.replaceChildren(sessions.length ? h("ul", { class: "fit-list" }, sessions.map(fitListItem)) : emptyFits(), demoItem || "");
+  $("#fits-riders").replaceChildren((await riderLinks()) || "");
 }
 
 // ======================================================================
@@ -207,6 +210,7 @@ function applyIntake(ans) {
   if (ans.crank) store.set("crank", String(ans.crank));
   for (const k of ["inseam", "weight", "saddle", "sta"]) if (k in ans) store.set(k, ans[k] ? String(ans[k]) : "");
   if ("name" in ans) store.set("name", ans.name || "");
+  if ("bike" in ans) store.set("bike", ans.bike || "");
 }
 
 function buildWizard() {
@@ -304,6 +308,7 @@ async function submitFit(e) {
   const height = store.get("height", "");
   if (height) form.append("rider_height", height);
   form.append("rider_name", store.get("name", ""));
+  form.append("bike_name", store.get("bike", ""));
   form.append("view", $("#view-choices input:checked")?.value || "side");
   form.append("lang", getLang());
   for (const [k, field] of [["inseam", "inseam_cm"], ["weight", "weight_kg"], ["saddle", "saddle_height_mm"], ["sta", "seat_tube_deg"]]) {
@@ -457,7 +462,9 @@ function renderFitHeader(d) {
     h("span", {}, dateFmt(d.created)),
     h("span", { "aria-hidden": "true" }, "·"),
     h("span", {}, d.mode === "image" ? "Photo" : t("{n} s video", { n: num0(d.quality?.duration_s) })),
-    qBadge || "");
+    d.rider?.bike ? h("span", {}, d.rider.bike) : "",
+    qBadge || "",
+    d.id !== "demo" && d.mode !== "frontal" ? h("a", { href: `#/history?rider=${encodeURIComponent(d.rider?.name || "")}${d.rider?.bike ? `&bike=${encodeURIComponent(d.rider.bike)}` : ""}` }, "History") : "");
   const sel = $("#fit-profile");
   sel.replaceChildren(...Object.entries(app.config.profiles).map(([k, p]) => h("option", { value: k, selected: k === d.profile }, p.short)));
   $("#btn-pdf").href = withLang(`/api/sessions/${d.id}/report.pdf`);
@@ -890,7 +897,7 @@ function startRound(d, rec) {
   // Same rider and style as before: straight to the video step. The saddle height is left empty
   // because the adjustment may just have changed it.
   const r = d.rider || {};
-  app.intake.load({ name: r.name || "", profile: d.profile, height: r.height_cm || null, crank: r.crank_mm || 172.5,
+  app.intake.load({ name: r.name || "", bike: r.bike || "", profile: d.profile, height: r.height_cm || null, crank: r.crank_mm || 172.5,
     flexibility: r.flexibility || "average", pains: r.pains || [], inseam: r.inseam_cm || null,
     weight: r.weight_kg || null, sta: r.seat_tube_deg || null, saddle: null });
   location.hash = "#/new?step=video";

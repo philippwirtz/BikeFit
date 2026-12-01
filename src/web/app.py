@@ -25,7 +25,7 @@ from pydantic import BaseModel
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..')))
 from src import coach, engine, fitcalc, fit_profiles as fp, pose_backends as pb, report, video_export  # noqa: E402
 from src.i18n import norm as norm_lang, t  # noqa: E402
-from src import validation  # noqa: E402
+from src import history, validation  # noqa: E402
 
 VERSION = "3.0.0"
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
@@ -95,6 +95,7 @@ def _summary(data):
         'score': data.get('score'), 'rider_name': (data.get('rider') or {}).get('name'),
         'quality': (data.get('quality') or {}).get('grade'),
         'side': (data.get('extra') or {}).get('side'), 'parent': data.get('parent'),
+        'bike': (data.get('rider') or {}).get('bike'),
         'backend': data.get('backend'),
         'thumb': f"/api/sessions/{data['id']}/snapshots/{next(iter(data.get('snapshots') or {}), 'none')}.jpg",
     }
@@ -248,6 +249,7 @@ async def create_job(
     crank_mm: float = Form(172.5),
     rider_height: Optional[float] = Form(None),
     rider_name: Optional[str] = Form(""),
+    bike_name: Optional[str] = Form(""),
     flexibility: str = Form("average"),
     pains: Optional[str] = Form(""),
     view: str = Form("side"),
@@ -317,7 +319,8 @@ async def create_job(
         raise HTTPException(400, "Front and rear analysis needs a video, not a photo.")
     params = dict(profile_key=profile, backend=backend, crank_mm=crank_mm, rider_height_cm=rider_height,
                   flexibility=flexibility, pains=pain_list, view=view, lang=lang)
-    rider = {'name': (rider_name or '').strip()[:60], 'height_cm': rider_height, 'crank_mm': crank_mm, **details}
+    rider = {'name': (rider_name or '').strip()[:60], 'bike': (bike_name or '').strip()[:60],
+             'height_cm': rider_height, 'crank_mm': crank_mm, **details}
     jid = uuid.uuid4().hex
     with JOBS_LOCK:
         JOBS[jid] = {'id': jid, 'status': 'queued', 'progress': 0.0, 'stage': 'upload',
@@ -435,6 +438,8 @@ def rescore(sid: str, req: RescoreRequest):
     if req.rider:  # bike and body details can be added after the analysis
         data['rider'] = dict(data.get('rider') or {},
                              **{k: _rider_value(k, req.rider[k]) for k in RIDER_LIMITS if k in req.rider})
+        if isinstance(req.rider.get('bike'), str):
+            data['rider']['bike'] = req.rider['bike'].strip()[:60]
     engine.score_result(data, req.profile, req.flexibility if req.flexibility in fp.FLEXIBILITY else 'average',
                         [p for p in req.pains if p in fp.PAINS], lang)
     data['coach'] = {'text': coach.coach_notes(data['recommendations'], data['profile_name'], lang)}
@@ -476,6 +481,43 @@ def what_if(sid: str, req: WhatIfRequest):
     if w and torso.get('now') and torso.get('new'):
         out['aero_w'] = fitcalc.aero_for_torso(w, torso['now'], torso['new'])
     return out
+
+
+# --------------------------------------------------------------------------- #
+# History and repeatability studies
+# --------------------------------------------------------------------------- #
+@app.get("/api/riders")
+def get_riders():
+    return {'riders': history.riders(history.load_all(SESSIONS_DIR))}
+
+
+@app.get("/api/history")
+def get_history(rider: str = '', bike: Optional[str] = None):
+    fits = history.timeline(history.load_all(SESSIONS_DIR), history.key(rider),
+                            None if bike is None else history.key(bike))
+    return {'fits': fits, 'validation': validation.load()}
+
+
+class StudyRequest(BaseModel):
+    ids: List[str]
+    save: bool = False
+
+
+@app.post("/api/repeatability")
+def repeatability_study(req: StudyRequest):
+    wanted = set(req.ids)
+    fits = [e for e in history.load_all(SESSIONS_DIR) if e['id'] in wanted]
+    if len(fits) != len(wanted):
+        raise HTTPException(404, "One of the chosen fits no longer exists.")
+    if any(f['mode'] != 'video' for f in fits):
+        raise HTTPException(400, "A repeatability study needs side-view videos, not photos.")
+    result = history.study(fits)
+    if not result['metrics']:
+        raise HTTPException(400, "Choose at least two fits of the same rider filmed without changes.")
+    saved = None
+    if req.save:
+        saved = history.save_study(result, fits)
+    return dict(result, saved=bool(saved))
 
 
 @app.get("/api/sessions/{sid}/report.pdf")

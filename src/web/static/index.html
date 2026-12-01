@@ -180,13 +180,22 @@
     <section data-view="fits" hidden>
       <div class="page">
         <div class="section-head">
-          <div>
-            <p class="t-overline">History</p>
-            <h1 class="t-h1">My fits</h1>
-          </div>
+          <h1 class="t-h1">My fits</h1>
           <a class="btn btn-primary" href="#/new"><svg class="icon"><use href="#i-plus"/></svg>New fit</a>
         </div>
+        <div id="fits-riders"></div>
         <div id="fits-list"></div>
+      </div>
+    </section>
+
+    <!-- ============================== HISTORY ============================== -->
+    <section data-view="history" hidden>
+      <div class="page">
+        <div class="fit-header-main history-head">
+          <a class="back-link" href="#/fits"><svg class="icon icon-sm"><use href="#i-arrow-left"/></svg>My fits</a>
+          <h1 class="t-h1" id="history-title" tabindex="-1">History</h1>
+        </div>
+        <div id="history-body"></div>
       </div>
     </section>
 
