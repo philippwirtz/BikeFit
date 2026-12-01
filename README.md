@@ -38,6 +38,9 @@ BikeFit is an independent open-source project and is not affiliated with MyVeloF
 - **Lab-style signal processing.** Keypoint tracks are smoothed with a zero-phase Butterworth filter whose cutoff comes from Winter's residual analysis, never below what four harmonics of your cadence need.
 - **A new studio design.** Own layout and type (Archivo), the protocol bar from the first question to the follow-up, a segmented progress bar sized by how long each analysis stage takes, and a time-stamped log while the video is analysed.
 
+- **Setup log per bike.** Note saddle height, setback, tilt, stem, spacers, crank and cleats with a date. Each change is shown with the measurement before and after it and whether the angles moved beyond noise; changes are marked in the history charts, and the finding report lists the setup of the day.
+- **Training data from FIT files.** Add the FIT file of the ride (bike computer, trainer app, watch) to a measurement: BikeFit finds the clip by the video's recording or file time (refined by the cadence pattern when it varies), shows power, cadence, heart rate and speed during the clip, cross-checks the cadence against the video and lets you shift the start by hand. `scripts/make_fit.py` writes a test file.
+
 ### Also included
 
 - **Back roundness and posture correctness.** BikeFit traces your back from hips to shoulders in every frame and tells you whether you ride with a neutral or rounded back, stroke by stroke. See [Back & posture](#back--posture).

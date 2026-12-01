@@ -14,6 +14,7 @@ import { compareTable, leftRightNotes, isLeftRight, openSideBySide, loadFit } fr
 import { t, getLang, setLang, initI18n } from "./i18n.js";
 import { renderProtocol, initProtocolSteps } from "./protocol.js";
 import { showHistory } from "./history.js";
+import { renderTraining } from "./training.js";
 
 const app = {
   config: null,
@@ -331,8 +332,11 @@ async function submitFit(e) {
     return;
   }
   const form = new FormData();
-  if (w.file) form.append("file", w.file);
-  else form.append("sample_id", w.sample);
+  if (w.file) {
+    form.append("file", w.file);
+    // Modification time of the file: the training-data import uses it to find the clip in a FIT file
+    if (w.file.lastModified) form.append("media_mtime", String(w.file.lastModified));
+  } else form.append("sample_id", w.sample);
   form.append("profile", w.profile);
   form.append("flexibility", w.flexibility);
   form.append("pains", [...w.pains].join(","));
@@ -587,6 +591,7 @@ function renderFrontal(d) {
 }
 
 function renderSide(d) {
+  renderTraining(d, () => showFit(d.id));
   if (d.mode === "frontal") return renderFrontal(d);
   // Score: secondary to the findings; the words come from the finding report's verdict
   const sm = d.befund?.summary;

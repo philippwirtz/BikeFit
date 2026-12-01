@@ -138,6 +138,7 @@ class FitResult(_Open):
     befund: Optional[Befund] = None
     study: Optional[dict] = None
     setup: Optional[List[dict]] = None
+    training: Optional[dict] = None
     parent: Optional[dict] = None
 
 

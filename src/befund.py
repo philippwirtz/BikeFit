@@ -45,6 +45,18 @@ def _method(res, lab, validation, lang):
         rows.append((t(lang, "Cadence"), t(lang, "{c:.0f} rpm", c=bio['cadence_rpm'])))
     if bio.get('scale_label'):
         rows.append((t(lang, "Scale from"), bio['scale_label']))
+    tr = res.get('training') or {}
+    ts = tr.get('summary') or {}
+    if ts:
+        parts = []
+        if ts.get('power_avg') is not None:
+            parts.append(t(lang, "{p:.0f} W", p=ts['power_avg']))
+        if ts.get('cadence_avg') is not None:
+            parts.append(t(lang, "{c:.0f} rpm", c=ts['cadence_avg']))
+        if ts.get('heart_rate_avg') is not None:
+            parts.append(t(lang, "heart rate {h:.0f}", h=ts['heart_rate_avg']))
+        if parts:
+            rows.append((t(lang, "Load during the clip"), ', '.join(parts) + ' ' + t(lang, "(training file)")))
     filt = q.get('filter') or {}
     if filt.get('method') == 'butterworth' and filt.get('cutoff_hz'):
         rows.append((t(lang, "Smoothing"), t(lang, "Zero-phase Butterworth low-pass at {f:.1f} Hz (Winter's residual "
@@ -120,6 +132,10 @@ def _assessment(res, findings, lang):
         if f['evidence'] == 'estimate' and f['status'] in ('watch', 'fix'):
             lines.append(t(lang, "The target range for {m} is an estimate without a published source. Only act on it "
                                  "if you have complaints.", m=f['short']))
+    check = (res.get('training') or {}).get('cadence_check')
+    if check and not check.get('ok'):
+        lines.append(t(lang, "Cadence from the video ({v:.0f} rpm) and from the training file ({f:.0f} rpm) differ. Check "
+                             "the time alignment of the training data.", v=check['video_rpm'], f=check['fit_rpm']))
     if (res.get('quality') or {}).get('grade') == 'poor':
         lines.append(t(lang, "Capture quality is poor, so this finding is only a rough orientation."))
     return lines
