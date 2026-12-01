@@ -25,7 +25,7 @@ from pydantic import BaseModel
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..')))
 from src import coach, engine, fitcalc, fit_profiles as fp, pose_backends as pb, report, video_export  # noqa: E402
 from src.i18n import norm as norm_lang, t  # noqa: E402
-from src import history, schema, validation  # noqa: E402
+from src import history, schema, setups, validation  # noqa: E402
 
 VERSION = "3.0.0"
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
@@ -362,6 +362,12 @@ def _localize(data, lang):
     engine.score_result(data, data.get('profile') or fp.DEFAULT_PROFILE, rider.get('flexibility') or 'average',
                         rider.get('pains') or (), lang)
     data['coach'] = {'text': coach.coach_notes(data['recommendations'], data['profile_name'], lang)}
+    # The bike setup on the day of the measurement, from the rider's setup log (if they keep one)
+    state = setups.setup_on(setups.load(rider.get('name') or '', rider.get('bike') or '')['entries'],
+                            data.get('created'))
+    data['setup'] = None if not state else [
+        {'key': k, 'label': t(lang, setups.FIELDS[k][3]), 'value': v, 'unit': setups.FIELDS[k][2]}
+        for k, v in state.items() if k in setups.FIELDS]
     return _localize_titles(data, lang)
 
 
@@ -523,6 +529,53 @@ def repeatability_study(req: StudyRequest):
             raise HTTPException(400, "A study belongs to one rider. Choose fits of one rider only.")
         saved = history.save_study(result, fits)
     return dict(result, saved=bool(saved))
+
+
+# --------------------------------------------------------------------------- #
+# Setup log per rider and bike
+# --------------------------------------------------------------------------- #
+@app.get("/api/setups")
+def get_setups(rider: str = '', bike: str = '', lang: str = 'en'):
+    data = setups.load(rider, bike)
+    fits = history.timeline(history.load_all(SESSIONS_DIR), history.key(rider), history.key(bike))
+    latest = (fits[-1] if fits else None)
+    seed = None
+    if latest and not data['entries']:
+        # offer what the newest fit already knows as the first entry
+        sess = _load(latest['id']) or {}
+        r = sess.get('rider') or {}
+        seed = {k: r.get(k) for k in ('saddle_height_mm', 'crank_mm') if r.get(k)}
+    return {'rider': rider, 'bike': bike, 'fields': {k: {'min': lo, 'max': hi, 'unit': u, 'label': t(lang, lbl)}
+                                                     for k, (lo, hi, u, lbl) in setups.FIELDS.items()},
+            'entries': setups.timeline(data['entries'], fits, validation.load_for(rider)), 'seed': seed}
+
+
+class SetupRequest(BaseModel):
+    rider: str = ''
+    bike: str = ''
+    date: str
+    values: dict = {}
+    cleats: str = ''
+    note: str = ''
+    lang: str = 'en'
+
+
+@app.post("/api/setups")
+def add_setup(req: SetupRequest):
+    try:
+        entry = setups.add(req.rider.strip()[:60], req.bike.strip()[:60],
+                           {'date': req.date, 'values': dict(req.values, cleats=req.cleats, note=req.note)},
+                           lang=req.lang)
+    except setups.SetupError as err:
+        raise HTTPException(400, str(err))
+    return entry
+
+
+@app.delete("/api/setups/{entry_id}")
+def delete_setup(entry_id: str, rider: str = '', bike: str = ''):
+    if not setups.delete(rider, bike, entry_id):
+        raise HTTPException(404, "This setup entry no longer exists.")
+    return {'deleted': entry_id}
 
 
 @app.get("/api/sessions/{sid}/report.pdf")

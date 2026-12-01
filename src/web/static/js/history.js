@@ -1,7 +1,7 @@
 // History of one rider on one bike: every reading over time with its 95 % interval, and a
 // repeatability study built from fits filmed without changes.
-import { $, h, svg, api, toast, fix, dateFmt } from "./util.js";
-import { t, locale } from "./i18n.js";
+import { $, h, svg, api, toast, fix, dateFmt, icon } from "./util.js";
+import { t, locale, getLang } from "./i18n.js";
 
 const METRICS = ["knee_ext", "knee_flex", "hip_closed", "torso", "shoulder", "elbow"];
 const WARNINGS = {
@@ -14,7 +14,7 @@ const WARNINGS = {
 const shortDate = (iso) => new Intl.DateTimeFormat(locale(), { day: "numeric", month: "short" }).format(new Date(iso));
 
 /** Small multiple: one reading over time, target band from the newest fit. */
-function trend(key, meta, fits, mdc) {
+function trend(key, meta, fits, mdc, marks = []) {
   const pts = fits.map((f, i) => ({ f, i, v: f.metrics[key], iv: f.intervals[key] })).filter((p) => p.v);
   if (!pts.length) return null;
   const last = pts[pts.length - 1];
@@ -32,6 +32,15 @@ function trend(key, meta, fits, mdc) {
     g.append(svg("line", { class: "trend-grid", x1: L, x2: W - R, y1: y(v), y2: y(v) }),
       svg("text", { class: "trend-tick", x: L - 6, y: y(v) + 3, "text-anchor": "end" }, `${v}°`));
   }
+  // Setup changes: a dashed line between the last fit before and the first fit after the change
+  marks.forEach((m) => {
+    const k = pts.findIndex((p) => (p.f.created || "").slice(0, 10) >= m.date);
+    if (k <= 0) return;
+    const mx = (x(pts[k - 1].i) + x(pts[k].i)) / 2;
+    const line = svg("line", { class: "trend-mark", x1: mx, x2: mx, y1: T, y2: H - B });
+    line.append(svg("title", {}, `${dayFmt(m.date)}: ${m.label}`));
+    g.append(line, svg("text", { class: "trend-mark-no", x: mx + 3, y: T + 9 }, String(m.n)));
+  });
   g.append(svg("polyline", { class: "trend-line", points: pts.map((p) => `${x(p.i)},${y(p.v)}`).join(" ") }));
   pts.forEach((p) => {
     if (p.iv) g.append(svg("line", { class: "trend-ci", x1: x(p.i), x2: x(p.i), y1: y(p.iv[0]), y2: y(p.iv[1]) }));
@@ -82,6 +91,120 @@ function studyResult(box, res, config, ids, onSaved) {
     saveBtn);
 }
 
+// ---------------------------------------------------------------- setup log
+const dec = (v) => (Number.isInteger(v) ? 0 : 1);
+const unitFmt = (v, unit) => (v == null ? "–" : `${fix(v, dec(v))}${unit === "°" ? "°" : ` ${unit}`}`);
+const dayFmt = (iso) => new Intl.DateTimeFormat(locale(), { day: "numeric", month: "long", year: "numeric" }).format(new Date(`${iso.slice(0, 10)}T12:00:00`));
+
+function changeText(c, fields) {
+  if (c.field === "cleats") return h("li", {}, h("strong", {}, t("Cleats")), `: ${c.to}`);
+  const f = fields[c.field];
+  const delta = c.delta == null ? "" : ` (${c.delta > 0 ? "+" : ""}${fix(c.delta, dec(c.delta))})`;
+  return h("li", {}, h("strong", {}, f.label), `: ${c.from == null ? t("new") : unitFmt(c.from, f.unit)} → ${unitFmt(c.to, f.unit)}${delta}`);
+}
+
+function effectBlock(eff, config) {
+  if (!eff) return null;
+  const rows = Object.entries(eff.metrics).filter(([k]) => config.metrics[k]).map(([k, m]) => h("tr", {},
+    h("th", { scope: "row" }, config.metrics[k].short),
+    h("td", { class: "num" }, `${fix(m.before)}°`), h("td", { class: "num" }, `${fix(m.after)}°`),
+    h("td", { class: "num" }, `${m.delta > 0 ? "+" : ""}${fix(m.delta)}°`),
+    h("td", { class: m.real ? "tone-ok" : "t-muted" }, m.real == null ? "–" : m.real ? t("larger than noise") : t("within noise"))));
+  return h("details", { class: "setup-effect" },
+    h("summary", {}, t("Effect: measurement of {a} → {b}", { a: dateFmt(eff.before_date), b: dateFmt(eff.after_date) })),
+    h("div", { class: "table-scroll" }, h("table", { class: "data-table" },
+      h("thead", {}, h("tr", {}, h("th", { scope: "col" }, "Reading"), h("th", { scope: "col" }, "Before"), h("th", { scope: "col" }, "After"),
+        h("th", { scope: "col" }, "Difference"), h("th", { scope: "col" }, "Beyond noise?"))),
+      h("tbody", {}, ...rows))));
+}
+
+function setupForm(rider, bike, setup, onSaved) {
+  const last = setup.entries.length ? setup.entries[setup.entries.length - 1].state : (setup.seed || {});
+  const today = new Date().toISOString().slice(0, 10);
+  const inputs = {};
+  const numberField = (k, f) => {
+    inputs[k] = h("input", { class: "input", type: "number", step: f.unit === "°" ? "0.5" : "1", min: f.min, max: f.max,
+      inputmode: "decimal", id: `setup-${k}`, value: last[k] ?? "" });
+    return h("div", { class: "field" }, h("label", { class: "field-label", for: `setup-${k}` }, f.label),
+      h("span", { class: "input-affix" }, inputs[k], h("span", { class: "affix" }, f.unit)));
+  };
+  const date = h("input", { class: "input", type: "date", id: "setup-date", value: today, max: today, required: true });
+  const cleats = h("input", { class: "input", type: "text", id: "setup-cleats", maxlength: "200", placeholder: t("e.g. moved 2 mm back") });
+  const note = h("input", { class: "input", type: "text", id: "setup-note", maxlength: "200", placeholder: t("e.g. new saddle, after knee pain") });
+  const save = h("button", { class: "btn btn-primary btn-sm", type: "submit" }, "Save entry");
+  const form = h("form", { class: "setup-form", novalidate: true },
+    h("div", { class: "field" }, h("label", { class: "field-label", for: "setup-date" }, "Date"), date),
+    h("div", { class: "setup-grid" }, ...Object.entries(setup.fields).map(([k, f]) => numberField(k, f))),
+    h("div", { class: "setup-grid setup-grid-2" },
+      h("div", { class: "field" }, h("label", { class: "field-label", for: "setup-cleats" }, "Cleats"), cleats),
+      h("div", { class: "field" }, h("label", { class: "field-label", for: "setup-note" }, "Note"), note)),
+    h("p", { class: "field-hint" }, "Enter the whole setup as it is from this day on; unchanged values can stay as they are."),
+    save);
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    save.disabled = true;
+    const values = Object.fromEntries(Object.entries(inputs).map(([k, el]) => [k, el.value === "" ? null : Number(el.value)]));
+    try {
+      await api("/api/setups", { method: "POST", body: JSON.stringify({ rider, bike, date: date.value, values,
+        cleats: cleats.value, note: note.value, lang: getLang() }) });
+      toast(t("Setup entry saved."), { tone: "success" });
+      onSaved();
+    } catch (err) {
+      toast(err.message, { tone: "error" });
+      save.disabled = false;
+    }
+  });
+  return form;
+}
+
+function setupSection(config, rider, bike, setup, onSaved) {
+  if (bike == null) {
+    return h("section", { class: "part", "aria-labelledby": "h-setup" },
+      h("h2", { class: "part-title", id: "h-setup" }, "Setup log"),
+      h("p", { class: "part-lead" }, "Choose a bike above to see and add its setup log."));
+  }
+  if (!setup) return "";
+  const list = [...setup.entries].reverse().map((e) => {
+    const del = h("button", { class: "icon-btn", type: "button", "aria-label": t("Delete the entry of {d}", { d: dayFmt(e.date) }) }, icon("trash"));
+    let armed = false;
+    del.addEventListener("click", async () => {
+      if (!armed) {
+        armed = true;
+        del.classList.add("is-armed");
+        del.setAttribute("aria-label", t("Click again to delete"));
+        setTimeout(() => { armed = false; del.classList.remove("is-armed"); }, 3000);
+        return;
+      }
+      try {
+        await api(`/api/setups/${e.id}?rider=${encodeURIComponent(rider)}&bike=${encodeURIComponent(bike)}`, { method: "DELETE" });
+        onSaved();
+      } catch (err) { toast(err.message, { tone: "error" }); }
+    });
+    const n = setup.entries.indexOf(e) + 1;
+    const state = e.first ? h("ul", { class: "setup-changes" }, ...Object.entries(e.values).map(([k, v]) =>
+      h("li", {}, h("strong", {}, setup.fields[k].label), `: ${unitFmt(v, setup.fields[k].unit)}`)),
+      e.cleats ? h("li", {}, h("strong", {}, t("Cleats")), `: ${e.cleats}`) : "") : null;
+    return h("li", { class: "setup-entry" },
+      h("div", { class: "setup-head" },
+        h("span", { class: "setup-no" }, String(n)),
+        h("strong", {}, dayFmt(e.date)),
+        h("span", { class: "t-muted" }, e.first ? t("Starting setup") : e.changes.length === 1 ? t("1 change")
+          : e.changes.length ? t("{n} changes", { n: e.changes.length }) : t("Note only")),
+        del),
+      state || (e.changes.length ? h("ul", { class: "setup-changes" }, ...e.changes.map((c) => changeText(c, setup.fields))) : ""),
+      e.note ? h("p", { class: "setup-note" }, e.note) : "",
+      effectBlock(e.effect, config) || (!e.first && e.changes.length && !e.fits.length
+        ? h("p", { class: "t-small t-muted" }, "No measurement after this change yet. Film again to see its effect.") : ""));
+  });
+  return h("section", { class: "part", "aria-labelledby": "h-setup" },
+    h("h2", { class: "part-title", id: "h-setup" }, "Setup log"),
+    h("p", { class: "part-lead" }, "Note what you change on the bike. BikeFit puts the measurement before and after each change side by side; the numbers mark the changes in the charts below."),
+    h("details", { class: "setup-add", open: setup.entries.length ? null : "" },
+      h("summary", {}, icon("plus"), setup.entries.length ? t("Add a change") : t("Enter the current setup")),
+      setupForm(rider, bike, setup, onSaved)),
+    list.length ? h("ol", { class: "setup-list" }, ...list) : "");
+}
+
 export async function showHistory(config, params) {
   const rider = params.get("rider") || "";
   const bike = params.get("bike");
@@ -110,7 +233,16 @@ export async function showHistory(config, params) {
     return;
   }
   const mdcOf = (k) => data.validation?.metrics?.[k]?.mdc95 || null;
-  const charts = METRICS.map((k) => config.metrics[k] && trend(k, config.metrics[k], fits, mdcOf(k))).filter(Boolean);
+  let setup = null;
+  if (bike != null) {
+    try {
+      setup = await api(`/api/setups?rider=${encodeURIComponent(rider)}&bike=${encodeURIComponent(bike)}&lang=${getLang()}`);
+    } catch { setup = null; }
+  }
+  const marks = (setup?.entries || []).filter((e) => e.changes.length).map((e) => ({
+    date: e.date, n: setup.entries.indexOf(e) + 1, label: e.changes.map((c) => setup.fields[c.field]?.label || t("Cleats")).join(", ") }));
+  const charts = METRICS.map((k) => config.metrics[k] && trend(k, config.metrics[k], fits, mdcOf(k), marks)).filter(Boolean);
+  const refreshView = () => showHistory(config, params);
 
   const chosen = new Set();
   const runBtn = h("button", { class: "btn btn-secondary btn-sm", type: "button", disabled: true }, "Evaluate repeatability");
@@ -145,6 +277,7 @@ export async function showHistory(config, params) {
 
   body.replaceChildren(
     bikeNav,
+    setupSection(config, rider, bike, setup, refreshView),
     h("section", { class: "part", "aria-labelledby": "h-trend" },
       h("h2", { class: "part-title", id: "h-trend" }, "Readings over time"),
       h("p", { class: "t-small t-secondary part-lead" }, "Square = reading, line = 95 % interval, band = target range of the newest fit. Outlined squares are re-tests after an adjustment."),

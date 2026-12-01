@@ -105,6 +105,8 @@ export function renderProtocol(d, config) {
     ...(q.goal ? [[t("Goal"), q.goal]] : []),
     ...(q.flexibility ? [[t("Flexibility"), q.flexibility]] : []),
     [t("Complaints"), q.complaints.length ? q.complaints.join(", ") : t("none reported")],
+    ...(d.setup?.length ? [[t("Bike setup that day"), h("ul", { class: "setup-facts" }, ...d.setup.map((x) =>
+      h("li", {}, `${x.label}: ${num(x.value, Number.isInteger(x.value) ? 0 : 1)}${x.unit === "°" ? "°" : ` ${x.unit}`}`)))]] : []),
   ]);
   facts($("#method"), b.method.rows.map((r) => [r.label, r.value]));
   const explain = Object.fromEntries(Object.entries(config.metrics).map(([k, m]) => [k, m.explain]));

@@ -1290,3 +1290,31 @@ dialog.dialog-xl { width: min(1180px, calc(100vw - 24px)); max-width: none; }
 .forest-point.is-clipped.left { border-right: 11px solid var(--tone); translate: 0 -50%; }
 .forest-point.is-clipped.right { border-left: 11px solid var(--tone); translate: -100% -50%; }
 
+/* Setup log */
+.trend-mark { stroke: var(--color-text-muted); stroke-width: 1; stroke-dasharray: 3 3; }
+.trend-mark-no { fill: var(--color-text-muted); font-size: 9px; font-family: var(--font-sans); font-weight: 650; }
+.setup-add { margin-bottom: var(--s-5); }
+.setup-add > summary { display: inline-flex; align-items: center; gap: var(--s-2); cursor: pointer; font-weight: 600; color: var(--color-accent-text); }
+.setup-add > summary .icon { width: 16px; height: 16px; }
+.setup-form { display: grid; gap: var(--s-4); margin-top: var(--s-4); padding: var(--s-5); border-radius: var(--r-md); background: var(--color-surface); border: 1px solid var(--color-border); max-width: 960px; }
+.setup-form > .field:first-child { max-width: 220px; }
+.setup-grid { display: grid; gap: var(--s-4); grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); }
+.setup-grid-2 { grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); }
+.setup-form .btn { justify-self: start; }
+.setup-list { list-style: none; padding: 0; display: grid; max-width: 960px; }
+.setup-entry { padding: var(--s-4) 0; border-top: 1px solid var(--color-border); display: grid; gap: var(--s-2); }
+.setup-entry > * { min-width: 0; }
+.setup-head { display: flex; align-items: center; gap: var(--s-3); }
+.setup-head .icon-btn { margin-inline-start: auto; }
+.setup-head .icon-btn.is-armed { color: var(--color-fix); background: var(--color-fix-soft); }
+.setup-no { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 0.75rem; font-weight: 700; background: var(--color-surface-hover); }
+.setup-changes { list-style: none; padding: 0 0 0 36px; display: grid; gap: 2px; font-size: 0.9375rem; }
+.setup-note { padding-left: 36px; color: var(--color-text-secondary); font-size: 0.9375rem; }
+.setup-effect { margin-left: 36px; min-width: 0; }
+@media (max-width: 600px) { .setup-changes, .setup-note { padding-left: 0; } .setup-effect { margin-left: 0; } }
+.setup-effect > summary { cursor: pointer; font-size: 0.875rem; color: var(--color-accent-text); font-weight: 550; }
+.setup-effect .table-scroll { margin-top: var(--s-2); }
+.setup-effect .tone-ok { color: var(--color-ok); }
+
+.setup-form .field + .field { margin-top: 0; }
+.setup-facts { list-style: none; padding: 0; display: grid; gap: 2px; }
