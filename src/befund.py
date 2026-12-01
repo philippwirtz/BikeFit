@@ -55,7 +55,10 @@ def _method(res, lab, validation, lang):
     if q.get('grade'):
         rows.append((t(lang, "Capture quality"), t(lang, GRADE_LABEL.get(q['grade'], q['grade']))))
     sources = {v['source'] for v in lab.values() if v.get('source')}
-    if 'repeatability' in sources:
+    if 'repeatability' in sources and (validation or {}).get('scope') == 'method':
+        unc = t(lang, "95 % interval from this fit's stroke model, widened to ±1.96 SEM from the validation study "
+                      "over several riders where that is larger.")
+    elif 'repeatability' in sources:
         unc = t(lang, "95 % interval from this fit's stroke model, widened to ±1.96 SEM from your repeatability "
                       "study where that is larger.")
     elif sources:
@@ -149,7 +152,10 @@ def _plan(res):
 def _followup(res, validation, lang, cadence):
     lines = []
     mdc = ((validation or {}).get('metrics') or {}).get('knee_ext', {}).get('mdc95')
-    if mdc:
+    if mdc and (validation or {}).get('scope') == 'method':
+        lines.append(t(lang, "After a change, film again. Changes in knee extension below {m:.1f}° cannot be told apart "
+                             "from measurement noise (MDC95 from the validation study).", m=mdc))
+    elif mdc:
         lines.append(t(lang, "After a change, film again. Changes in knee extension below {m:.1f}° cannot be told apart "
                              "from measurement noise (MDC95 from your repeatability study).", m=mdc))
     else:

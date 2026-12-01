@@ -447,4 +447,10 @@ DE = {
     "In range, {n} at a limit: film again before changing {m}": "Im Ziel, {n} an der Grenze: vor einer Änderung an {m} erneut filmen",
     "Single photo: readings without uncertainty": "Einzelfoto: Messwerte ohne Messunsicherheit",
     "All readings clearly in range": "Alle Messwerte sicher im Zielbereich",
+    "95 % interval from this fit's stroke model, widened to ±1.96 SEM from the validation study over several riders where that is larger.":
+        "95-%-Intervall aus dem Umdrehungsmodell dieser Messung, erweitert auf ±1,96 SEM aus der Validierungsstudie "
+        "mit mehreren Fahrern, wo dieser Wert größer ist.",
+    "After a change, film again. Changes in knee extension below {m:.1f}° cannot be told apart from measurement noise (MDC95 from the validation study).":
+        "Nach einer Änderung erneut filmen. Änderungen der Kniestreckung unter {m:.1f}° sind vom Messrauschen nicht zu "
+        "unterscheiden (MDC95 aus der Validierungsstudie).",
 }

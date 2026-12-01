@@ -12,8 +12,15 @@ Measurement-quality statistics: repeatability (ICC, SEM, MDC) and agreement (Bla
   differences (Bland & Altman 2007), otherwise the limits come out too narrow. Proportional bias is
   the slope of the differences on the means.
 
-Results written to assets/validation.json are picked up by the app: the compare view then uses the
-MDC instead of the per-fit confidence intervals to decide whether a change is real.
+Where results live and whom they apply to:
+
+* assets/validation.json: a study over several riders (scripts/repeatability.py --write). It describes
+  the method and applies to every fit.
+* output/studies/<rider>.json: a study one rider ran in the app's history view. It applies only to
+  that rider's fits, because one person's re-filming scatter says nothing about anyone else's.
+
+Without either file the app is complete: each fit's own 95 % interval (stroke bootstrap) is the
+uncertainty, and no correction is applied to any reading.
 """
 import json
 import math
@@ -23,10 +30,11 @@ import numpy as np
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 VALIDATION_PATH = os.path.join(ROOT, 'assets', 'validation.json')
+STUDIES_DIR = os.path.join(ROOT, 'output', 'studies')
 METRIC_KEYS = ('knee_ext', 'knee_flex', 'hip_closed', 'torso', 'shoulder', 'elbow')
 
 
-def load(path=VALIDATION_PATH):
+def _read(path):
     if not os.path.isfile(path):
         return None
     try:
@@ -34,6 +42,38 @@ def load(path=VALIDATION_PATH):
             return json.load(f)
     except (OSError, ValueError):
         return None
+
+
+def load(path=VALIDATION_PATH):
+    """The method-wide study (several riders), or None. Single-rider studies saved by older versions
+    of the app into this file are ignored: they describe one person, not the method."""
+    data = _read(path)
+    if not data or data.get('source') == 'app':
+        return None
+    return dict(data, scope='method')
+
+
+def rider_key(name):
+    return ' '.join((name or '').split()).casefold()
+
+
+def study_path(name, root=None):
+    key = rider_key(name)
+    slug = ''.join(c if c.isalnum() else '-' for c in key).strip('-') or 'unnamed'
+    return os.path.join(root or STUDIES_DIR, f'{slug}.json')
+
+
+def load_rider(name, root=None):
+    """A rider's own repeatability study, or None."""
+    data = _read(study_path(name, root))
+    if not data or rider_key(data.get('rider')) != rider_key(name):
+        return None
+    return dict(data, scope='rider')
+
+
+def load_for(name, root=None):
+    """The study that applies to a rider's fits: their own if they ran one, else the method-wide one."""
+    return load_rider(name, root) or load()
 
 
 def icc_2_1(table):

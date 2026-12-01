@@ -4,7 +4,59 @@ How to find out how close BikeFit's angles are to the truth, and whether a corre
 +2.2° that Fonda et al. report for 2D video) belongs in the pipeline. Write the acceptance criteria
 down before the first clip is filmed, and change them only with a note saying why.
 
-## Questions
+**The app does not need any of this to run.** Without a study, each reading carries its own 95 %
+interval from the stroke model, its certainty is judged against that, and no correction is applied.
+A study only adds information: a rider's own study (from the history view) widens the intervals of
+that rider's fits to include re-filming scatter; a study over several riders (`assets/validation.json`)
+applies to everyone. If you have only yourself to measure, use the
+[single-rider check](#single-rider-check); the multi-rider study below is for when riders and a
+reference are available.
+
+## Single-rider check
+
+What one person can measure, and what it is good for:
+
+| Step | Effort | Answers | Applies to |
+| --- | --- | --- | --- |
+| 1. Repeatability | 20 min | Which change between two of your fits is real | Your fits, automatically |
+| 2. Personal offset (optional) | 1–2 h | Whether BikeFit reads your knee systematically high or low | You, as a note; not applied |
+
+It cannot answer how BikeFit performs for other people, so it never changes the app's defaults.
+
+### 1. Repeatability
+
+1. Set up as in [Record a good video](../README.md#record-a-good-video): side-on, hip height,
+   2.5–4 m, bike on the trainer. Enter the same name and bike for every clip.
+2. Film 30 s at a steady 85–95 rpm. Get off, take the camera down, set it up again, get back on.
+3. Repeat until you have **three to five clips** without touching the bike.
+4. Open **My measurements → History**, tick the clips, choose **Evaluate repeatability**, then
+   **Use for this rider's measurements**.
+
+From then on, your fits show intervals that include re-filming scatter, and the history and compare
+views mark a change as real only when it is larger than your MDC95. Repeat the study if you change
+camera, room or pose engine. The study is stored in `output/studies/<name>.json`; delete the file to
+go back to per-fit intervals.
+
+### 2. Personal offset (optional)
+
+1. Put three markers on the filmed side: greater trochanter, lateral femoral epicondyle, lateral
+   malleolus (palpate them sitting on the bike with the pedal at the bottom). Leave them on.
+2. Film two clips at each of three to five saddle heights, about 1 cm apart around your own.
+3. In [Kinovea](https://www.kinovea.org), measure trochanter–epicondyle–malleolus at greatest knee
+   extension in five consecutive strokes of each clip; the reference is their mean. Do this before
+   looking at BikeFit's numbers.
+4. Fill [validation-template.csv](validation-template.csv) with one row per clip (rider = your name,
+   condition = saddle height, metric `knee_ext`, fit id, reference) and run
+   `python scripts/bland_altman.py my-check.csv --plot output/validation`.
+
+Read the result as a property of your set-up: a bias whose 95 % CI excludes zero means your readings
+run high or low by about that much, so keep it in mind when comparing with a fitter's numbers. The
+limits are only within-person limits; other riders will scatter more. Do not turn the bias into a
+correction in the app.
+
+## Multi-rider study
+
+### Questions
 
 | | Question | Reference | Answers |
 | --- | --- | --- | --- |
@@ -17,7 +69,7 @@ B is the core: same camera, same frames, only the pose model differs, so the com
 C answers a practical question but is not a measure of accuracy, because static and dynamic knee
 angles differ systematically (Fonda et al. 2014). D is the gold standard if a lab is available.
 
-## Riders and conditions
+### Riders and conditions
 
 - **Riders:** 10–15, mixed height, sex, flexibility and bike type (road, TT, gravel). Fitted clothing,
   shorts above the knee.
@@ -29,7 +81,7 @@ angles differ systematically (Fonda et al. 2014). D is the gold standard if a la
 
 10 riders × 3 conditions × 3 clips = 90 clips; 30 condition means for B and C.
 
-## Set-up
+### Set-up
 
 - **Camera:** phone or camera on a tripod, landscape, 1080p, 30 fps or more (BikeFit analyses at
   30 fps; marker digitisation can use the full frame rate). Lens at hip height, 2.5–4 m away, optical
@@ -52,7 +104,7 @@ angles differ systematically (Fonda et al. 2014). D is the gold standard if a la
   Palpate the landmarks with the rider on the bike, with the pedal at the bottom. The same person
   places all markers. Markers stay on for every clip of a rider.
 
-## Procedure per rider
+### Procedure per rider
 
 1. Consent, height, inseam, crank length, saddle height (BB to saddle top) for each condition.
 2. Warm-up 5 min at the preferred height.
@@ -64,12 +116,13 @@ angles differ systematically (Fonda et al. 2014). D is the gold standard if a la
 4. Name files `R01_preferred_1.mp4` and so on, and note everything in the record sheet
    ([validation-template.csv](validation-template.csv)).
 
-## Measurements
+### Measurements
 
 - **BikeFit:** analyse every clip in the studio with the same pose engine and settings, enter the rider
   as `R01` and the condition as the bike name, so the history groups them. Copy the fit id into the
-  sheet. The **repeatability study** in the history view (tick the three clips of one condition) gives
-  A for one rider; `scripts/repeatability.py` pools all riders.
+  sheet. Pool repeatability over all riders with `scripts/repeatability.py ... --write`, which writes
+  the method-wide `assets/validation.json`. (The history view's study is per rider and stays with that
+  rider.)
 - **Markers (B):** in [Kinovea](https://www.kinovea.org) (free), open the first clip of each condition,
   step to the frame of greatest knee extension in five consecutive strokes, and measure
   trochanter–epicondyle–malleolus with the angle tool. The reference is the mean of the five. Do the
@@ -79,7 +132,7 @@ angles differ systematically (Fonda et al. 2014). D is the gold standard if a la
 - **Goniometer (C):** mean of the two readings. If the goniometer is read as knee flexion, enter
   **180° minus flexion** so it matches BikeFit's knee extension.
 
-## Analysis
+### Analysis
 
 ```bash
 # A: repeatability, all riders (fit ids per rider and condition)
@@ -97,7 +150,7 @@ makes the limits too narrow.
 Report as in Abu-Arafeh et al. (2016): numbers of riders and pairs, bias with CI, limits with CIs,
 the plot, and whether the differences depend on the size of the angle.
 
-## Acceptance criteria (proposal, fix before data collection)
+### Acceptance criteria (proposal, fix before data collection)
 
 Bias and scatter are judged separately: a constant bias can be corrected, scatter cannot.
 
@@ -109,7 +162,7 @@ Bias and scatter are judged separately: a constant bias can be corrected, scatte
 
 No proportional bias (slope CI includes 0); if there is one, a single constant cannot correct it.
 
-## Sample size
+### Sample size
 
 The precision of the limits depends on the number of riders more than on the number of clips. A
 simulation of the criterion "upper 95 % CI of the limits inside ±Δ" (80 % power, independent pairs)
@@ -126,7 +179,7 @@ So: run the 10-rider design as a **pilot**, take its SD and bias, and size the m
 al. (2016). A bias that the pilot already shows clearly can be corrected first, which moves the study
 to the bias-0 rows.
 
-## What follows from the results
+### What follows from the results
 
 - **Narrow scatter, clear bias:** add the bias as a documented correction per angle (with engine and
   version), list it in [RESEARCH.md](RESEARCH.md), and widen the uncertainty interval by the CI of the
