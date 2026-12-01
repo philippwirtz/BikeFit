@@ -27,7 +27,7 @@ const app = {
 // ======================================================================
 // Router
 // ======================================================================
-const TITLES = { home: "BikeFit · Bike fit from a phone video", fits: "My fits · BikeFit", new: "New fit · BikeFit", analyzing: "Analysing · BikeFit", fit: "Fit report · BikeFit", history: "History · BikeFit" };
+const TITLES = { home: "BikeFit · Bike fit from a phone video", fits: "My fits · BikeFit", new: "New fit · BikeFit", analyzing: "Measuring · BikeFit", fit: "Fit report · BikeFit", history: "History · BikeFit" };
 
 function parseHash() {
   const raw = location.hash.replace(/^#\/?/, "");
@@ -405,31 +405,63 @@ function initWizard() {
 const STAGES = ["upload", "detect", "track", "model", "report"];
 let pollTimer = null;
 
+/** Server progress messages are English templates with a value after " · "; translate the part before it. */
+function progressText(msg) {
+  if (!msg) return "";
+  const [head, ...rest] = msg.split(" · ");
+  const loading = head.match(/^Loading (.+)$/);
+  const base = loading ? t("Loading {m}", { m: loading[1] }) : t(head);
+  const tail = rest.map((r) => (getLang() === "de" ? r.replace(/(\d)\.(\d)/g, "$1,$2") : r));
+  return [base, ...tail].join(" · ");
+}
+
+const runLog = { start: 0, last: null };
+function logStep(msg) {
+  if (!msg) return;
+  const head = msg.split(" · ")[0];
+  const sec = Math.max(0, (performance.now() - runLog.start) / 1000);
+  const stamp = `${String(Math.floor(sec / 60)).padStart(2, "0")}:${String(Math.floor(sec % 60)).padStart(2, "0")}`;
+  const list = $("#run-log");
+  if (runLog.last === head && list.lastElementChild) {
+    list.lastElementChild.querySelector(".run-log-text").textContent = progressText(msg);
+    return;
+  }
+  runLog.last = head;
+  list.append(h("li", {}, h("span", { class: "run-log-time" }, stamp), h("span", { class: "run-log-text", "data-no-i18n": "" }, progressText(msg))));
+}
+
 function setProgress(frac, msg, stage) {
   const p = Math.round(Math.max(0, Math.min(1, frac)) * 100);
   $("#progress-fill").style.width = `${p}%`;
   $("#progress-bar").setAttribute("aria-valuenow", String(p));
   $("#progress-pct").textContent = `${p}%`;
-  if (msg) $("#progress-msg").textContent = msg;
+  if (msg) {
+    $("#progress-msg").textContent = progressText(msg);
+    logStep(msg);
+  }
   const si = STAGES.indexOf(stage);
   $$("#stage-list li").forEach((li, i) => (li.dataset.state = i < si ? "done" : i === si ? "active" : "todo"));
 }
 
 function showJobError(msg) {
   clearTimeout(pollTimer);
-  $("#progress-logo").replaceChildren(logoAnim({ mode: "static", size: 132 }));
+  $("#progress-logo").replaceChildren(logoAnim({ mode: "static", size: 72 }));
   $("#progress-error").hidden = false;
   $("#progress-error-msg").textContent = msg;
-  $("#progress-title").textContent = "Analysis stopped";
+  $("#progress-title").textContent = "Measurement stopped";
+  logStep(t("Stopped: {m}", { m: msg }));
   $("#progress-error").querySelector("a").focus();
 }
 
 function watchJob(id) {
   clearTimeout(pollTimer);
-  $("#progress-logo").replaceChildren(logoAnim({ mode: "ride", size: 132 }));
+  $("#progress-logo").replaceChildren(logoAnim({ mode: "ride", size: 72 }));
   $("#progress-error").hidden = true;
-  $("#progress-title").textContent = "Building your fit";
+  $("#progress-title").textContent = "Measurement running";
   if (!id || id === "upload") {
+    runLog.start = performance.now();
+    runLog.last = null;
+    $("#run-log").replaceChildren();
     setProgress(0, "Uploading", "upload");
     return;
   }
@@ -443,7 +475,7 @@ function watchJob(id) {
       }
       setProgress(job.progress, job.message, job.stage === "done" ? "report" : job.stage);
       if (job.status === "done") {
-        toast("Your fit report is ready.", { tone: "success" });
+        toast("Your finding report is ready.", { tone: "success" });
         location.replace(`#/fit/${job.session_id}`);
         return;
       }

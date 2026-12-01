@@ -618,21 +618,27 @@ legend { padding: 0; }
 /* ------------------------------------------------------------------ */
 /* Progress view                                                       */
 /* ------------------------------------------------------------------ */
-.progress-view { max-width: 620px; margin: var(--s-10) auto; }
-.progress-card { padding: var(--s-8); }
-.progress-card > * + * { margin-top: var(--s-5); }
-.progress-track { height: 8px; border-radius: 4px; background: var(--color-surface-inset); overflow: hidden; border: 1px solid var(--color-border); }
-.progress-fill { height: 100%; width: 0; background: var(--color-accent-graphic); border-radius: 4px; transition: width 400ms var(--ease-out); }
-.progress-meta { display: flex; justify-content: space-between; gap: var(--s-3); font-size: 0.875rem; color: var(--color-text-secondary); }
-.stage-list { list-style: none; padding: 0; display: grid; gap: var(--s-3); }
-.stage-list li { display: flex; gap: var(--s-3); align-items: center; color: var(--color-text-muted); font-size: 0.9375rem; }
-.stage-dot { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; border: 1.5px solid var(--color-border-input); flex: none; }
-.stage-dot .icon { width: 13px; height: 13px; opacity: 0; }
-.stage-list [data-state="active"] { color: var(--color-text); font-weight: 550; }
-.stage-list [data-state="active"] .stage-dot { border-color: var(--color-accent-text); box-shadow: 0 0 0 4px var(--color-accent-soft); }
-.stage-list [data-state="done"] { color: var(--color-text-secondary); }
-.stage-list [data-state="done"] .stage-dot { background: var(--color-accent); border-color: var(--color-accent); }
-.stage-list [data-state="done"] .stage-dot .icon { opacity: 1; color: var(--color-on-accent); }
+.progress-view .wizard-steps { margin-bottom: var(--s-8); }
+.run { display: grid; gap: var(--s-5); }
+.run-readout { display: flex; align-items: center; gap: var(--s-5); }
+.run-readout .logo-anim { flex: none; }
+.run-pct { display: block; font-size: clamp(3rem, 2rem + 4vw, 4.5rem); line-height: 0.9; font-weight: 700; font-stretch: var(--wdth-readout); font-variant-numeric: tabular-nums; }
+.run-msg { margin-top: var(--s-2); color: var(--color-text-secondary); min-height: 1.5em; }
+.progress-track { height: 6px; border-radius: 3px; background: var(--color-surface-inset); overflow: hidden; }
+.progress-fill { height: 100%; width: 0; background: var(--color-accent-graphic); border-radius: 3px; transition: width 400ms var(--ease-out); }
+.stage-list { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 3px; }
+.stage-list li { padding-top: var(--s-2); border-top: 3px solid var(--color-border-strong); color: var(--color-text-muted); font-size: 0.8125rem; line-height: 1.3; }
+.stage-list [data-state="done"] { border-top-color: var(--color-accent-graphic); color: var(--color-text-secondary); }
+.stage-list [data-state="active"] { border-top-color: var(--color-accent-graphic); color: var(--color-text); font-weight: 600; animation: stage-pulse 1.6s ease-in-out infinite; }
+@keyframes stage-pulse { 50% { border-top-color: var(--color-accent-soft); } }
+@media (prefers-reduced-motion: reduce) { .stage-list [data-state="active"] { animation: none; } }
+@media (max-width: 560px) { .stage-list li { font-size: 0.6875rem; } }
+.run-log-wrap { padding: var(--s-4) var(--s-5); border-radius: var(--r-md); background: var(--color-surface); border: 1px solid var(--color-border); }
+.run-log-wrap .t-h3 { margin-bottom: var(--s-3); }
+.run-log { list-style: none; padding: 0; display: grid; gap: 6px; font-size: 0.875rem; }
+.run-log li { display: grid; grid-template-columns: 3.2em minmax(0, 1fr); gap: var(--s-3); color: var(--color-text-secondary); }
+.run-log li:last-child { color: var(--color-text); }
+.run-log-time { color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
 .error-box { display: flex; gap: var(--s-3); padding: var(--s-4); border-radius: var(--r-md); background: var(--color-fix-soft); color: var(--color-text); }
 .error-box .icon { color: var(--color-fix); margin-top: 2px; }
 
@@ -956,7 +962,6 @@ dialog::backdrop { background: var(--color-backdrop); backdrop-filter: blur(4px)
 .welcome > header > * + * { margin-top: var(--s-3); }
 .welcome-actions { display: flex; flex-wrap: wrap; gap: var(--s-3); margin-top: var(--s-8); }
 
-.progress-hero { display: grid; justify-items: center; gap: var(--s-4); text-align: center; padding-bottom: var(--s-2); }
 .fit-loading .part { opacity: 0.35; transition: opacity var(--dur-fast) ease-out; }
 
 /* ------------------------------------------------------------------ */

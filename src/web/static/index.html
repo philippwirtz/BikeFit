@@ -376,26 +376,39 @@
     <!-- ============================== ANALYSING ============================== -->
     <section data-view="analyzing" hidden>
       <div class="page">
-        <div class="progress-view">
-          <div class="card progress-card">
-            <div class="progress-hero">
+        <div class="wizard progress-view">
+          <div class="wizard-top">
+            <h1 class="wizard-title" tabindex="-1" id="progress-title">Measurement running</h1>
+          </div>
+          <nav class="protocol-steps wizard-steps" aria-label="Measurement protocol">
+            <ol>
+              <li data-state="done"><span class="ws"><span class="step-no">1</span>Question</span></li>
+              <li data-state="current" aria-current="step"><span class="ws"><span class="step-no">2</span>Measurement<small class="ws-sub">analysis</small></span></li>
+              <li class="is-later"><span class="ws"><span class="step-no">3</span>Findings</span></li>
+              <li class="is-later"><span class="ws"><span class="step-no">4</span>Adjustment</span></li>
+              <li class="is-later"><span class="ws"><span class="step-no">5</span>Follow-up</span></li>
+            </ol>
+          </nav>
+
+          <div class="run">
+            <div class="run-readout">
               <div id="progress-logo"></div>
-              <h1 class="t-h1" tabindex="-1" id="progress-title">Building your fit</h1>
-              <p class="t-small t-muted">Keep this tab open. It takes about a minute.</p>
-            </div>
-            <div>
-              <div class="progress-track" role="progressbar" aria-labelledby="progress-title" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progress-bar">
-                <div class="progress-fill" id="progress-fill"></div>
+              <div>
+                <span class="run-pct" id="progress-pct">0%</span>
+                <p class="run-msg" id="progress-msg" role="status">Uploading</p>
               </div>
-              <div class="progress-meta"><span id="progress-msg" role="status">Uploading</span><span class="num" id="progress-pct">0%</span></div>
+            </div>
+            <div class="progress-track" role="progressbar" aria-labelledby="progress-title" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progress-bar">
+              <div class="progress-fill" id="progress-fill"></div>
             </div>
             <ol class="stage-list" id="stage-list">
-              <li data-stage="upload"><span class="stage-dot"><svg class="icon"><use href="#i-check-bold"/></svg></span>Uploading video</li>
-              <li data-stage="detect"><span class="stage-dot"><svg class="icon"><use href="#i-check-bold"/></svg></span>Loading pose model</li>
-              <li data-stage="track"><span class="stage-dot"><svg class="icon"><use href="#i-check-bold"/></svg></span>Tracking your joints</li>
-              <li data-stage="model"><span class="stage-dot"><svg class="icon"><use href="#i-check-bold"/></svg></span>Modelling pedal strokes</li>
-              <li data-stage="report"><span class="stage-dot"><svg class="icon"><use href="#i-check-bold"/></svg></span>Building your report</li>
+              <li data-stage="upload">Upload</li>
+              <li data-stage="detect">Pose model</li>
+              <li data-stage="track">Joint tracking</li>
+              <li data-stage="model">Stroke model</li>
+              <li data-stage="report">Finding report</li>
             </ol>
+
             <div id="progress-error" hidden>
               <div class="error-box">
                 <svg class="icon"><use href="#i-triangle-alert"/></svg>
@@ -406,6 +419,12 @@
                 <a class="btn btn-ghost" href="#/new?step=setup">Review camera setup</a>
               </div>
             </div>
+
+            <div class="run-log-wrap">
+              <h2 class="t-h3">Log</h2>
+              <ol class="run-log" id="run-log"></ol>
+            </div>
+            <p class="t-small t-muted">Keep this tab open. A 30-second clip takes about a minute.</p>
           </div>
         </div>
       </div>
