@@ -45,6 +45,13 @@ def _method(res, lab, validation, lang):
         rows.append((t(lang, "Cadence"), t(lang, "{c:.0f} rpm", c=bio['cadence_rpm'])))
     if bio.get('scale_label'):
         rows.append((t(lang, "Scale from"), bio['scale_label']))
+    filt = q.get('filter') or {}
+    if filt.get('method') == 'butterworth' and filt.get('cutoff_hz'):
+        rows.append((t(lang, "Smoothing"), t(lang, "Zero-phase Butterworth low-pass at {f:.1f} Hz (Winter's residual "
+                                                   "analysis, at least four harmonics of the cadence)",
+                                             f=filt['cutoff_hz'])))
+    elif filt.get('method') == 'savgol':
+        rows.append((t(lang, "Smoothing"), t(lang, "Savitzky-Golay, 0.12 s window")))
     if q.get('grade'):
         rows.append((t(lang, "Capture quality"), t(lang, GRADE_LABEL.get(q['grade'], q['grade']))))
     sources = {v['source'] for v in lab.values() if v.get('source')}

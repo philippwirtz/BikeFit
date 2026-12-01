@@ -1,6 +1,8 @@
 # BikeFit
 
-- Result shape: `engine.py` results are read by `web/app.py` (`rescore`, `_summary`), `report.py` and `web/static/js/app.js` (`renderSide`). After adding an analysis mode, extend `tests/test_contract.py`.
+- Result shape: `src/schema.py` defines the stored fit (`FitResult`); `engine.py` writes it, `web/app.py` (`rescore`, `_summary`), `report.py` and the studio JS (`app.js` `renderSide`, `protocol.js`, `history.js`) read it. Add new fields to the schema, regenerate `docs/result-schema.json` with `python -m src.schema`, and extend `tests/test_contract.py` for a new analysis mode.
+- Measurement lab: `src/evidence.py` (uncertainty interval, certainty, evidence level per target range) and `src/befund.py` (structured finding report shared by studio and PDF). Every new target range needs an entry in `evidence.METRIC_SOURCES` and a source in `docs/RESEARCH.md`.
+- Smoothing: `src/filtering.py` (zero-phase Butterworth, Winter residual cutoff, cadence floor). Compare methods with `scripts/compare_filters.py` before changing the default.
 - Reference repo `doniwirawan/bike-fit-analyzer` is PolyForm Shield, not open source. Take ideas, formulas and cited studies from it; write the code yourself. Sources for every target range live in `docs/RESEARCH.md`.
 - Windows setup: `python -m venv .venv`, then `.venv\Scripts\pip install -r requirements.txt -r requirements-dev.txt`, then `.venv\Scripts\python -m pytest -q`. Run one `pip` at a time.
 - Translations: user-facing text goes through `t(lang, "English template", **kw)` (Python, catalog `src/locale_de.py`) or `t("…", {…})` (JS, catalog `src/web/static/js/locale-de.js`). Plain static strings in the UI are translated by the DOM observer in `i18n.js`, so only strings with values in them need `t()`. `tests/test_fitcalc.py` fails when a Python template has no German entry.

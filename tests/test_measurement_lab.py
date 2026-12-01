@@ -93,6 +93,10 @@ def test_every_lab_text_has_a_german_translation(monkeypatch):
         monkeypatch.setattr(mod, 't', lambda lang, text, _o=original, **kw: seen.append(text) or _o(lang, text, **kw))
     res = _demo()
     res['quality']['grade'] = 'poor'
+    res['quality']['filter'] = {'method': 'butterworth', 'cutoff_hz': 7.2, 'floor_hz': 6.8}
+    other = _demo()
+    other['quality']['filter'] = {'method': 'savgol', 'cutoff_hz': None, 'floor_hz': None}
+    engine.score_result(other, 'road_race', lang='de')
     res['rider'] = {'pains': ['knee_front']}
     engine.score_result(res, 'tri_tt', lang='de')
     engine.score_result(_demo(), 'city', lang='de')

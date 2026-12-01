@@ -25,7 +25,7 @@ from pydantic import BaseModel
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..')))
 from src import coach, engine, fitcalc, fit_profiles as fp, pose_backends as pb, report, video_export  # noqa: E402
 from src.i18n import norm as norm_lang, t  # noqa: E402
-from src import history, validation  # noqa: E402
+from src import history, schema, validation  # noqa: E402
 
 VERSION = "3.0.0"
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
@@ -140,6 +140,9 @@ def _finalize(sid, res, source, title, rider, lang='en', parent=None):
     if parent:
         res['parent'] = parent
     res['coach'] = {'text': coach.coach_notes(res['recommendations'], res['profile_name'], lang)}
+    problems = schema.validate(res)
+    if problems:  # stored anyway, so a schema slip never loses a fit; the log names the field
+        print(f"[bikefit] fit {sid} does not match src/schema.py: {problems[:5]}", file=sys.stderr)
     return res
 
 

@@ -437,4 +437,9 @@ DE = {
         "Für diesen Fahrstil gibt es nichts zu ändern. Wenn du bequem fährst, lass die Position so.",
     "Follow-up": "Verlaufskontrolle",
     "References": "Literatur",
+    "Smoothing": "Glättung",
+    "Zero-phase Butterworth low-pass at {f:.1f} Hz (Winter's residual analysis, at least four harmonics of the cadence)":
+        "Nullphasiger Butterworth-Tiefpass bei {f:.1f} Hz (Residualanalyse nach Winter, mindestens vier Harmonische "
+        "der Trittfrequenz)",
+    "Savitzky-Golay, 0.12 s window": "Savitzky-Golay, 0,12-s-Fenster",
 }

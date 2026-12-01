@@ -11,7 +11,7 @@ import numpy as np
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 
-from src import engine, report  # noqa: E402
+from src import engine, report, schema  # noqa: E402
 from src import pose_backends as pb  # noqa: E402
 
 REQUIRED = ('mode', 'profile', 'profile_name', 'metrics', 'statuses', 'ranges', 'score', 'recommendations',
@@ -48,6 +48,8 @@ def _blank_video(path, frames=90, fps=30):
 def _check(res):
     missing = [k for k in REQUIRED if k not in res]
     assert not missing, f"{res.get('mode')} result lacks {missing}"
+    problems = schema.validate(res)
+    assert not problems, f"{res.get('mode')} result breaks src/schema.py: {problems}"
     assert set(res['statuses']) == set(res['metrics']) and set(res['metrics']) <= set(res['ranges'])
     assert all({'priority', 'title', 'detail'} <= set(r) for r in res['recommendations'])
     assert all('title' in s for s in res['snapshots'].values())
@@ -174,3 +176,15 @@ def test_what_if_keeps_a_long_crank_unchanged(tmp_path, monkeypatch):
     c, _ = _api_with_fit(tmp_path, monkeypatch, 'longcrank', rider={'crank_mm': 182.5})
     out = c.post('/api/sessions/longcrank/whatif', json={'crank_mm': 182.5}).json()
     assert abs(out['pred']['knee_ext']['delta']) < 0.01
+
+
+def test_schema_names_missing_and_mistyped_fields():
+    with open(DEMO, encoding='utf-8') as f:
+        res = json.load(f)
+    bad = dict(res, statuses=dict(res['statuses'], knee_ext='great'))
+    del bad['quality']
+    problems = schema.validate(bad)
+    assert any(p.startswith('statuses.knee_ext') for p in problems)
+    assert any(p.startswith('quality') for p in problems)
+    with open(os.path.join(os.path.dirname(__file__), '..', 'docs', 'result-schema.json'), encoding='utf-8') as f:
+        assert json.load(f) == schema.FitResult.model_json_schema(), "regenerate with: python -m src.schema"

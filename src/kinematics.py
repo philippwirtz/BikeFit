@@ -20,7 +20,7 @@ The pipeline below fixes all three:
   raw keypoints
     -> Viterbi leg-identity tracking (near vs far limb, temporally consistent)
     -> confidence gating + Hampel outlier rejection + short-gap interpolation
-    -> light zero-phase Savitzky-Golay smoothing
+    -> zero-phase Butterworth low-pass, cutoff from Winter's residual analysis
     -> robust crank-circle fit on the ball of the foot -> crank angle per frame
     -> phase folding: every frame becomes a sample of angle(theta)
     -> robust (Huber IRLS) Fourier-series regression of each angle on theta
@@ -33,6 +33,8 @@ Crank angle theta: 0 = top dead centre (12 o'clock), 90 = forward horizontal
 (3 o'clock), 180 = bottom dead centre, increasing in the pedalling direction.
 """
 import numpy as np
+
+from src import filtering
 
 try:
     from scipy.signal import hilbert, savgol_filter
@@ -48,6 +50,10 @@ BALL_OF_FOOT = 0.72      # fraction along heel->toe where the pedal spindle sits
 CONF_MIN = 0.35          # keypoints below this confidence are treated as missing
 HARMONICS = 4            # Fourier terms per angle curve
 THIGH_SHANK_FRACTION_OF_HEIGHT = 0.491  # Winter (2009) anthropometrics
+# Track smoothing: 'butterworth' (zero-phase, cutoff from Winter's residual analysis per clip) or
+# 'savgol' (fixed 0.12 s Savitzky-Golay window). See scripts/compare_filters.py for the comparison.
+SMOOTHING = 'butterworth'
+CUTOFF_JOINTS = ('hip', 'knee', 'ankle', 'shoulder')
 
 
 # --------------------------------------------------------------------------- #
@@ -293,7 +299,11 @@ def smooth(arr, fps, window_s=0.12, poly=2):
     return out
 
 
-def clean_tracks(raw, conf, fps):
+def clean_tracks(raw, conf, fps, info=None):
+    """
+    Gate, de-spike, gap-fill and low-pass every joint track.
+    info (optional dict) receives the smoothing method and, for Butterworth, the cutoff in Hz.
+    """
     tracks = {}
     gap = max(1, int(round(0.2 * fps)))
     for j, xy in raw.items():
@@ -304,8 +314,15 @@ def clean_tracks(raw, conf, fps):
         # a joint is valid only if both coordinates survived
         bad = ~np.all(np.isfinite(xy), axis=1)
         xy[bad] = np.nan
-        xy = fill_gaps(xy, gap)
-        tracks[j] = smooth(xy, fps)
+        tracks[j] = fill_gaps(xy, gap)
+    cutoff = floor = None
+    if SMOOTHING == 'butterworth':
+        signals = [tracks[j][:, d] for j in CUTOFF_JOINTS if j in tracks for d in range(2)]
+        cutoff, floor = filtering.clip_cutoff(signals, fps)
+    for j in list(tracks):
+        tracks[j] = filtering.lowpass(tracks[j], fps, cutoff) if cutoff else smooth(tracks[j], fps)
+    if info is not None:
+        info.update(method='butterworth' if cutoff else 'savgol', cutoff_hz=cutoff, floor_hz=floor)
     tracks['ball'] = tracks['heel'] + BALL_OF_FOOT * (tracks['toe'] - tracks['heel'])
     return tracks
 
@@ -567,7 +584,9 @@ def analyze(frames, times, facing_side, crank_mm=172.5, rider_height_cm=None):
     raw, conf, info = near_side_tracks(frames, facing_side)
     out['quality']['swaps_fixed'] = info['swaps_fixed']
     out['near_side'] = info['near_side']
-    tracks = clean_tracks(raw, conf, fps)
+    finfo = {}
+    tracks = clean_tracks(raw, conf, fps, finfo)
+    out['quality']['filter'] = finfo
     ang = angle_series(tracks)
     out['tracks'], out['angles'], out['times'] = tracks, ang, times
 

@@ -1,0 +1,789 @@
+{
+  "$defs": {
+    "Befund": {
+      "additionalProperties": true,
+      "properties": {
+        "question": {
+          "additionalProperties": true,
+          "title": "Question",
+          "type": "object"
+        },
+        "method": {
+          "additionalProperties": true,
+          "title": "Method",
+          "type": "object"
+        },
+        "findings": {
+          "items": {
+            "$ref": "#/$defs/Finding"
+          },
+          "title": "Findings",
+          "type": "array"
+        },
+        "assessment": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Assessment",
+          "type": "array"
+        },
+        "plan": {
+          "items": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "title": "Plan",
+          "type": "array"
+        },
+        "followup": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Followup",
+          "type": "array"
+        },
+        "references": {
+          "items": {
+            "$ref": "#/$defs/Reference"
+          },
+          "title": "References",
+          "type": "array"
+        },
+        "estimate_profile": {
+          "default": false,
+          "title": "Estimate Profile",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "question",
+        "method",
+        "findings",
+        "assessment",
+        "plan",
+        "followup",
+        "references"
+      ],
+      "title": "Befund",
+      "type": "object"
+    },
+    "FilterInfo": {
+      "additionalProperties": true,
+      "properties": {
+        "method": {
+          "enum": [
+            "butterworth",
+            "savgol"
+          ],
+          "title": "Method",
+          "type": "string"
+        },
+        "cutoff_hz": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cutoff Hz"
+        },
+        "floor_hz": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Floor Hz"
+        }
+      },
+      "required": [
+        "method"
+      ],
+      "title": "FilterInfo",
+      "type": "object"
+    },
+    "Finding": {
+      "additionalProperties": true,
+      "properties": {
+        "key": {
+          "title": "Key",
+          "type": "string"
+        },
+        "label": {
+          "title": "Label",
+          "type": "string"
+        },
+        "short": {
+          "title": "Short",
+          "type": "string"
+        },
+        "value": {
+          "title": "Value",
+          "type": "number"
+        },
+        "interval": {
+          "anyOf": [
+            {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Interval"
+        },
+        "u": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "U"
+        },
+        "target": {
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Target",
+          "type": "array"
+        },
+        "status": {
+          "enum": [
+            "ok",
+            "watch",
+            "fix",
+            "na"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "status_label": {
+          "title": "Status Label",
+          "type": "string"
+        },
+        "certainty": {
+          "enum": [
+            "sure_in",
+            "sure_out",
+            "uncertain",
+            "unknown"
+          ],
+          "title": "Certainty",
+          "type": "string"
+        },
+        "certainty_label": {
+          "title": "Certainty Label",
+          "type": "string"
+        },
+        "evidence": {
+          "enum": [
+            "study",
+            "practitioner",
+            "estimate"
+          ],
+          "title": "Evidence",
+          "type": "string"
+        },
+        "evidence_label": {
+          "title": "Evidence Label",
+          "type": "string"
+        },
+        "refs": {
+          "items": {
+            "type": "integer"
+          },
+          "title": "Refs",
+          "type": "array"
+        }
+      },
+      "required": [
+        "key",
+        "label",
+        "short",
+        "value",
+        "target",
+        "status",
+        "status_label",
+        "certainty",
+        "certainty_label",
+        "evidence",
+        "evidence_label",
+        "refs"
+      ],
+      "title": "Finding",
+      "type": "object"
+    },
+    "MetricDetail": {
+      "additionalProperties": true,
+      "properties": {
+        "value": {
+          "title": "Value",
+          "type": "number"
+        },
+        "ci": {
+          "anyOf": [
+            {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ci"
+        },
+        "method": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Method"
+        },
+        "at_deg": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "At Deg"
+        },
+        "resid_sd": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Resid Sd"
+        },
+        "strokes": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Strokes"
+        }
+      },
+      "required": [
+        "value"
+      ],
+      "title": "MetricDetail",
+      "type": "object"
+    },
+    "Quality": {
+      "additionalProperties": true,
+      "properties": {
+        "grade": {
+          "anyOf": [
+            {
+              "enum": [
+                "good",
+                "fair",
+                "poor"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Grade"
+        },
+        "detection_rate": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Detection Rate"
+        },
+        "frames_analysed": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Frames Analysed"
+        },
+        "duration_s": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Duration S"
+        },
+        "knee_model_sd": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Knee Model Sd"
+        },
+        "filter": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FilterInfo"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "title": "Quality",
+      "type": "object"
+    },
+    "Recommendation": {
+      "additionalProperties": true,
+      "properties": {
+        "priority": {
+          "title": "Priority",
+          "type": "integer"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "detail": {
+          "title": "Detail",
+          "type": "string"
+        },
+        "metric": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Metric"
+        }
+      },
+      "required": [
+        "priority",
+        "title",
+        "detail"
+      ],
+      "title": "Recommendation",
+      "type": "object"
+    },
+    "Reference": {
+      "additionalProperties": true,
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "n": {
+          "title": "N",
+          "type": "integer"
+        },
+        "short": {
+          "title": "Short",
+          "type": "string"
+        },
+        "url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Url"
+        },
+        "level": {
+          "enum": [
+            "study",
+            "practitioner",
+            "estimate"
+          ],
+          "title": "Level",
+          "type": "string"
+        },
+        "level_label": {
+          "title": "Level Label",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "n",
+        "short",
+        "level",
+        "level_label"
+      ],
+      "title": "Reference",
+      "type": "object"
+    },
+    "Rider": {
+      "additionalProperties": true,
+      "properties": {
+        "name": {
+          "default": "",
+          "title": "Name",
+          "type": "string"
+        },
+        "bike": {
+          "default": "",
+          "title": "Bike",
+          "type": "string"
+        },
+        "height_cm": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Height Cm"
+        },
+        "crank_mm": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Crank Mm"
+        },
+        "flexibility": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Flexibility"
+        },
+        "pains": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Pains",
+          "type": "array"
+        },
+        "inseam_cm": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Inseam Cm"
+        },
+        "weight_kg": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Weight Kg"
+        },
+        "saddle_height_mm": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Saddle Height Mm"
+        },
+        "seat_tube_deg": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Seat Tube Deg"
+        }
+      },
+      "title": "Rider",
+      "type": "object"
+    },
+    "Snapshot": {
+      "additionalProperties": true,
+      "properties": {
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Url"
+        }
+      },
+      "required": [
+        "title"
+      ],
+      "title": "Snapshot",
+      "type": "object"
+    }
+  },
+  "additionalProperties": true,
+  "description": "A scored fit as engine.score_result leaves it (all analysis modes).",
+  "properties": {
+    "mode": {
+      "enum": [
+        "video",
+        "image",
+        "frontal"
+      ],
+      "title": "Mode",
+      "type": "string"
+    },
+    "profile": {
+      "title": "Profile",
+      "type": "string"
+    },
+    "profile_name": {
+      "title": "Profile Name",
+      "type": "string"
+    },
+    "metrics": {
+      "additionalProperties": {
+        "anyOf": [
+          {
+            "type": "number"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "title": "Metrics",
+      "type": "object"
+    },
+    "statuses": {
+      "additionalProperties": {
+        "enum": [
+          "ok",
+          "watch",
+          "fix",
+          "na"
+        ],
+        "type": "string"
+      },
+      "title": "Statuses",
+      "type": "object"
+    },
+    "ranges": {
+      "additionalProperties": {
+        "maxItems": 2,
+        "minItems": 2,
+        "prefixItems": [
+          {
+            "type": "number"
+          },
+          {
+            "type": "number"
+          }
+        ],
+        "type": "array"
+      },
+      "title": "Ranges",
+      "type": "object"
+    },
+    "score": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Score"
+    },
+    "recommendations": {
+      "items": {
+        "$ref": "#/$defs/Recommendation"
+      },
+      "title": "Recommendations",
+      "type": "array"
+    },
+    "warnings": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Warnings",
+      "type": "array"
+    },
+    "snapshots": {
+      "additionalProperties": {
+        "$ref": "#/$defs/Snapshot"
+      },
+      "title": "Snapshots",
+      "type": "object"
+    },
+    "quality": {
+      "$ref": "#/$defs/Quality"
+    },
+    "biomech": {
+      "additionalProperties": true,
+      "title": "Biomech",
+      "type": "object"
+    },
+    "metric_detail": {
+      "additionalProperties": {
+        "$ref": "#/$defs/MetricDetail"
+      },
+      "title": "Metric Detail",
+      "type": "object"
+    },
+    "rider": {
+      "$ref": "#/$defs/Rider"
+    },
+    "befund": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Befund"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "parent": {
+      "anyOf": [
+        {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Parent"
+    }
+  },
+  "required": [
+    "mode",
+    "profile",
+    "profile_name",
+    "metrics",
+    "statuses",
+    "ranges",
+    "recommendations",
+    "warnings",
+    "snapshots",
+    "quality",
+    "biomech"
+  ],
+  "title": "FitResult",
+  "type": "object"
+}
