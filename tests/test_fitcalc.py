@@ -175,7 +175,7 @@ def test_bland_altman_skips_angles_a_fit_did_not_measure(tmp_path):
         rows.append(f'knee_ext,{fit},140\n')
     table = tmp_path / 'pairs.csv'
     table.write_text('metric,fit,reference\n' + ''.join(rows), encoding='utf-8')
-    video, _ = bland_altman.read_rows(str(table))['knee_ext']
+    video, _, _ = bland_altman.read_rows(str(table))["knee_ext"]
     assert video == [146, 147, None]
 
 
