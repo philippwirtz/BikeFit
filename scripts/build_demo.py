@@ -1,31 +1,58 @@
-"""
-Rebuild the bundled sample fit shown on first launch (assets/demo/).
+"""Regenerate the example fit that BikeFit opens on first start (assets/demo/).
 
-    python scripts/build_demo.py
+Usage:
+    python scripts/build_demo.py                      # defaults below
+    python scripts/build_demo.py --video videos/testvideo1.mp4 --profile road_endurance --lang de
 """
+import argparse
 import json
-import os
+import pathlib
 import shutil
 import sys
 
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
-from src import engine  # noqa: E402
-from src.web import app as web  # noqa: E402
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
 
-SAMPLE = 'videos/tes2.mp4'
+from src import engine, fit_profiles  # noqa: E402
+from src.web import app as studio  # noqa: E402
 
 
-def main():
-    shutil.rmtree(web.DEMO_DIR, ignore_errors=True)
-    os.makedirs(web.DEMO_DIR)
-    res = engine.analyze_video(os.path.join(web.SAMPLES_DIR, SAMPLE), profile_key='tri_tt',
-                               progress_cb=lambda f, m, s='': print(f"\r{f:5.0%} {m:<40}", end=''))
-    res = web._finalize(web.DEMO_ID, res, {'sample': SAMPLE, 'name': 'tes2.mp4', 'type': 'video'},
-                        'Sample ride · TT bike on a trainer', {'name': 'Sample rider'})
-    with open(os.path.join(web.DEMO_DIR, 'result.json'), 'w', encoding='utf-8') as f:
-        json.dump(res, f, separators=(',', ':'))
-    print(f"\nScore {res['score']} · {res['quality']['grade']} capture · written to {web.DEMO_DIR}")
+def parse_args(argv=None):
+    p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    p.add_argument('--video', default='videos/tes2.mp4',
+                   help='path relative to assets/examples (default: %(default)s)')
+    p.add_argument('--profile', default='tri_tt', choices=sorted(fit_profiles.PROFILES),
+                   help='fit profile (default: %(default)s)')
+    p.add_argument('--title', default='Example fit · TT bike on a trainer')
+    p.add_argument('--rider', default='Example rider')
+    p.add_argument('--lang', default='en', choices=('en', 'de'))
+    return p.parse_args(argv)
+
+
+def _progress(fraction, message, *_):
+    sys.stdout.write(f"\r[{'#' * int(fraction * 30):<30}] {message[:40]:<40}")
+    sys.stdout.flush()
+
+
+def build(args):
+    video = pathlib.Path(studio.SAMPLES_DIR) / args.video
+    if not video.is_file():
+        raise SystemExit(f"Example video not found: {video}")
+
+    out_dir = pathlib.Path(studio.DEMO_DIR)
+    if out_dir.exists():
+        shutil.rmtree(out_dir)
+    out_dir.mkdir(parents=True)
+
+    result = engine.analyze_video(str(video), profile_key=args.profile,
+                                  progress_cb=_progress, lang=args.lang)
+    source = {'sample': args.video, 'name': video.name, 'type': 'video'}
+    result = studio._finalize(studio.DEMO_ID, result, source, args.title,
+                              {'name': args.rider}, lang=args.lang)
+
+    (out_dir / 'result.json').write_text(json.dumps(result, separators=(',', ':')), encoding='utf-8')
+    print(f"\nDone: score {result['score']}, capture {result['quality']['grade']} -> {out_dir}")
 
 
 if __name__ == '__main__':
-    main()
+    build(parse_args())
