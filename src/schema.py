@@ -110,6 +110,7 @@ class Summary(_Open):
 class Befund(_Open):
     question: dict
     summary: Optional[Summary] = None
+    fatigue: Optional[dict] = None
     method: dict
     findings: List[Finding]
     assessment: List[str]
@@ -139,6 +140,7 @@ class FitResult(_Open):
     study: Optional[dict] = None
     setup: Optional[List[dict]] = None
     training: Optional[dict] = None
+    fatigue: Optional[dict] = None
     parent: Optional[dict] = None
 
 

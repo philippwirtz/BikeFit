@@ -5,6 +5,8 @@ plan, follow-up and references, the way a lab writes up a measurement.
 build() turns a scored result into a JSON-friendly dict that the web studio and the PDF both
 render, so the two always say the same thing.
 """
+import math
+
 from src import evidence
 from src import fit_profiles as fp
 from src.i18n import t
@@ -57,6 +59,13 @@ def _method(res, lab, validation, lang):
             parts.append(t(lang, "heart rate {h:.0f}", h=ts['heart_rate_avg']))
         if parts:
             rows.append((t(lang, "Load during the clip"), ', '.join(parts) + ' ' + t(lang, "(training file)")))
+    fat = res.get('fatigue')
+    if fat and len(fat.get('windows') or []) >= 2:
+        a, b = fat['windows'][0], fat['windows'][-1]
+        mm = lambda s: f"{int(s // 60)}:{int(s % 60):02d}"  # noqa: E731
+        rows.append((t(lang, "Fatigue comparison"), t(lang, "{a1}–{a2} against {b1}–{b2} of a {c} min clip",
+                                                      a1=mm(a['from_s']), a2=mm(a['to_s']), b1=mm(b['from_s']),
+                                                      b2=mm(b['to_s']), c=mm(fat.get('clip_s') or b['to_s']))))
     filt = q.get('filter') or {}
     if filt.get('method') == 'butterworth' and filt.get('cutoff_hz'):
         rows.append((t(lang, "Smoothing"), t(lang, "Zero-phase Butterworth low-pass at {f:.1f} Hz (Winter's residual "
@@ -161,6 +170,55 @@ def _summary(findings, lang):
     return dict(count, verdict=verdict, text=text, total=len(findings))
 
 
+def _fatigue(res, validation, loc, lang):
+    """Start-vs-end comparison of a long clip, each change judged against measurement noise."""
+    fat = res.get('fatigue')
+    if not fat or len(fat.get('windows') or []) < 2:
+        return None
+    a, b = fat['windows'][0], fat['windows'][-1]
+    vm = (validation or {}).get('metrics') or {}
+    rows = []
+    for k, meta in loc['metrics'].items():
+        va, vb = a['metrics'].get(k), b['metrics'].get(k)
+        if not va or not vb:
+            continue
+        d = vb - va
+        mdc = (vm.get(k) or {}).get('mdc95')
+        ca, cb = a['ci'].get(k), b['ci'].get(k)
+        if mdc:
+            limit, source = mdc, 'mdc'
+        elif ca and cb:
+            limit, source = math.hypot((ca[1] - ca[0]) / 2, (cb[1] - cb[0]) / 2), 'ci'
+        else:
+            limit, source = None, None
+        rows.append({'key': k, 'label': meta['short'], 'start': va, 'end': vb, 'delta': d, 'unit': '°',
+                     'limit': limit, 'source': source, 'real': None if limit is None else abs(d) > limit})
+    for key, label, unit in (('roundness', t(lang, "Back curve"), '%'), ('cadence_rpm', t(lang, "Cadence"), 'rpm'),
+                             ('hip_rock_mm', t(lang, "Pelvic rock"), 'mm')):
+        if a.get(key) is not None and b.get(key) is not None:
+            rows.append({'key': key, 'label': label, 'start': a[key], 'end': b[key], 'delta': b[key] - a[key],
+                         'unit': unit, 'limit': None, 'source': None, 'real': None})
+    clock = lambda s: f"{int(s // 60)}:{int(s % 60):02d}"  # noqa: E731
+    lines = []
+    for r in rows:
+        if r['real']:
+            lines.append(t(lang, "Towards the end, {m} changes by {d:+.1f}° ({a:.1f}° to {b:.1f}°), more than measurement "
+                                 "noise.", m=r['label'], d=r['delta'], a=r['start'], b=r['end']))
+    if not lines and any(r['real'] is False for r in rows):
+        lines.append(t(lang, "Position holds: no angle changes from the start to the end of the clip beyond measurement "
+                             "noise."))
+    rb = next((r for r in rows if r['key'] == 'roundness'), None)
+    if rb and rb['delta'] >= 1.5:
+        lines.append(t(lang, "The back rounds more towards the end ({a:.1f} % to {b:.1f} % of back length).",
+                       a=rb['start'], b=rb['end']))
+    return {
+        'start': {'from': clock(a['from_s']), 'to': clock(a['to_s'])},
+        'end': {'from': clock(b['from_s']), 'to': clock(b['to_s'])},
+        'clip': clock(fat.get('clip_s') or b['to_s']),
+        'rows': rows, 'assessment': lines,
+    }
+
+
 def _plan(res):
     return [{'title': r['title'], 'detail': r['detail']} for r in res.get('recommendations') or []]
 
@@ -200,6 +258,7 @@ def build(res, validation=None, lang='en', cadence=(80, 95)):
         'method': _method(res, lab, validation, lang),
         'findings': findings,
         'summary': _summary(findings, lang),
+        'fatigue': _fatigue(res, validation, loc, lang),
         'assessment': _assessment(res, findings, lang),
         'plan': _plan(res),
         'followup': _followup(res, validation, lang, cadence),

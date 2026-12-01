@@ -264,9 +264,9 @@ def score_result(res, profile_key, flexibility='average', pains=(), lang='en'):
 
 def analyze_video(path, profile_key=fp.DEFAULT_PROFILE, progress_cb=None,
                   target_fps=30, max_seconds=45, max_width=1280, backend='auto', crank_mm=172.5, rider_height_cm=None,
-                  flexibility='average', pains=(), lang='en', rider=None):
+                  flexibility='average', pains=(), lang='en', rider=None, start_s=0.0):
     """
-    Analyse a side-on cycling video.
+    Analyse a side-on cycling video (max_seconds from start_s on; times stay relative to the file).
 
     progress_cb(fraction, message, stage) is called as work proceeds.
     Returns a JSON-friendly result dict (snapshots hold JPEG bytes).
@@ -287,6 +287,11 @@ def analyze_video(path, profile_key=fp.DEFAULT_PROFILE, progress_cb=None,
         src_fps = 30.0
     total = int(cap.get(cv2.CAP_PROP_FRAME_COUNT)) or 0
     stride = max(1, int(round(src_fps / float(target_fps))))
+    first_idx = 0
+    if start_s and start_s > 0:
+        first_idx = int(start_s * src_fps)
+        cap.set(cv2.CAP_PROP_POS_FRAMES, first_idx)
+        total = max(0, total - first_idx)
     max_src_frames = int(max_seconds * src_fps) if max_seconds else None
     if max_src_frames and total:
         total = min(total, max_src_frames)
@@ -318,7 +323,7 @@ def analyze_video(path, profile_key=fp.DEFAULT_PROFILE, progress_cb=None,
         if src_idx % stride:
             continue
         pos_ms = cap.get(cv2.CAP_PROP_POS_MSEC)
-        t = pos_ms / 1000.0 if pos_ms and pos_ms > 0 else src_idx / src_fps
+        t = pos_ms / 1000.0 if pos_ms and pos_ms > 0 else (first_idx + src_idx) / src_fps
         if t <= last_t:  # variable-frame-rate files can report stale timestamps
             t = last_t + stride / src_fps
         last_t = t
@@ -339,7 +344,7 @@ def analyze_video(path, profile_key=fp.DEFAULT_PROFILE, progress_cb=None,
         src_indices.append(src_idx)
 
         if processed % 6 == 0:
-            frac = (src_idx / total) if total else 0.5
+            frac = (src_idx / total) if total else 0.5  # src_idx counts from the window start
             report(0.05 + 0.75 * min(frac, 1.0), f"Tracking rider · {t:.1f} s", 'track')
 
     cap.release()
@@ -538,6 +543,74 @@ def analyze_video(path, profile_key=fp.DEFAULT_PROFILE, progress_cb=None,
     score_result(res, profile_key, flexibility, pains, lang)
     report(1.0, "Done", 'report')
     return res
+
+
+# --------------------------------------------------------------------------- #
+# Fatigue: the start of a long clip against its end
+# --------------------------------------------------------------------------- #
+FATIGUE_WINDOW_S = 45.0
+FATIGUE_MIN_S = 120.0
+
+
+def video_duration(path):
+    cap = cv2.VideoCapture(path)
+    try:
+        fps = cap.get(cv2.CAP_PROP_FPS) or 30.0
+        n = cap.get(cv2.CAP_PROP_FRAME_COUNT) or 0
+        return float(n / fps) if fps > 1 else 0.0
+    finally:
+        cap.release()
+
+
+def _window_summary(res, label, start_s):
+    det = res.get('metric_detail') or {}
+    post = res.get('posture') or {}
+    q = res.get('quality') or {}
+    return {
+        'label': label, 'from_s': start_s, 'to_s': start_s + (q.get('duration_s') or 0),
+        'metrics': {k: v for k, v in (res.get('metrics') or {}).items() if v},
+        'ci': {k: d.get('ci') for k, d in det.items() if d.get('ci')},
+        'cadence_rpm': (res.get('biomech') or {}).get('cadence_rpm'),
+        'hip_rock_mm': (res.get('biomech') or {}).get('hip_rock_mm'),
+        'roundness': post.get('roundness') if post.get('available') else None,
+        'rounded_share': post.get('rounded_share') if post.get('available') else None,
+        'grade': q.get('grade'),
+    }
+
+
+def analyze_fatigue(path, progress_cb=None, window_s=FATIGUE_WINDOW_S, **kw):
+    """
+    A long clip (2 min or more): the first window_s seconds give the regular result (fresh state),
+    the last window_s seconds are analysed the same way and stored as result['fatigue'] for the
+    start-vs-end comparison, which is judged against measurement noise at score time.
+    """
+    total = video_duration(path)
+    if total < FATIGUE_MIN_S:
+        raise AnalysisError(t(kw.get('lang') or 'en', "A fatigue analysis needs a clip of at least {m:.0f} minutes (this "
+                                                      "one is {s:.0f} s). Film longer, or use the standard analysis.",
+                              m=FATIGUE_MIN_S / 60, s=total))
+
+    def part(lo, hi, final):
+        # Both windows are "tracking" for the progress bar; only the end of the second one models and reports
+        def cb(frac, msg, stage='track'):
+            if not progress_cb:
+                return
+            st = stage if final and stage in ('model', 'report') else ('detect' if lo == 0 and stage == 'detect' else 'track')
+            try:
+                progress_cb(lo + (hi - lo) * frac, msg, st)
+            except TypeError:
+                progress_cb(lo + (hi - lo) * frac, msg)
+        return cb
+    first = analyze_video(path, progress_cb=part(0.0, 0.45, False), max_seconds=window_s, **kw)
+    end_start = max(window_s, total - window_s - 1.0)
+    last = analyze_video(path, progress_cb=part(0.45, 0.98, True), max_seconds=window_s, start_s=end_start, **kw)
+    first['fatigue'] = {
+        'clip_s': total,
+        'windows': [_window_summary(first, 'start', 0.0), _window_summary(last, 'end', end_start)],
+    }
+    score_result(first, first['profile'], (kw.get('flexibility') or 'average'), kw.get('pains') or (),
+                 kw.get('lang') or 'en')
+    return first
 
 
 def _back_profile(mask, raw, facing):

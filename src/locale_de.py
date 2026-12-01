@@ -478,4 +478,19 @@ DE = {
     "Cadence from the video ({v:.0f} rpm) and from the training file ({f:.0f} rpm) differ. Check the time alignment of the training data.":
         "Trittfrequenz aus dem Video ({v:.0f} U/min) und aus der Trainingsdatei ({f:.0f} U/min) weichen ab. Prüfe die "
         "zeitliche Zuordnung der Trainingsdaten.",
+
+    # Fatigue comparison (src/befund.py)
+    "Back curve": "Rückenwölbung",
+    "Pelvic rock": "Beckenhub",
+    "Towards the end, {m} changes by {d:+.1f}° ({a:.1f}° to {b:.1f}°), more than measurement noise.":
+        "Gegen Ende ändert sich {m} um {d:+.1f}° ({a:.1f}° auf {b:.1f}°), mehr als das Messrauschen.",
+    "Position holds: no angle changes from the start to the end of the clip beyond measurement noise.":
+        "Die Position hält: Kein Winkel ändert sich vom Anfang zum Ende des Clips über das Messrauschen hinaus.",
+    "The back rounds more towards the end ({a:.1f} % to {b:.1f} % of back length).":
+        "Der Rücken rundet sich gegen Ende stärker ({a:.1f} % auf {b:.1f} % der Rückenlänge).",
+    "Fatigue comparison": "Ermüdungsvergleich",
+    "{a1}–{a2} against {b1}–{b2} of a {c} min clip": "{a1}–{a2} gegen {b1}–{b2} eines {c}-min-Clips",
+    "A fatigue analysis needs a clip of at least {m:.0f} minutes (this one is {s:.0f} s). Film longer, or use the standard analysis.":
+        "Für die Ermüdungsanalyse braucht es einen Clip von mindestens {m:.0f} Minuten (dieser hat {s:.0f} s). Filme länger "
+        "oder nutze die Standardanalyse.",
 }

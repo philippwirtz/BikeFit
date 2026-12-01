@@ -167,8 +167,11 @@ def _run_job(jid, sid, media_path, media_type, params, source, title, rider, par
                 _set_job(jid, progress=round(float(frac), 3), message=msg, stage=stage)
 
             view = params.pop('view', 'side')
+            analysis = params.pop('analysis', 'standard')
             if media_type == 'video' and view in ('front', 'rear'):
                 res = engine.analyze_frontal(media_path, view=view, progress_cb=cb, **params)
+            elif media_type == 'video' and analysis == 'fatigue':
+                res = engine.analyze_fatigue(media_path, progress_cb=cb, rider=rider, **params)
             elif media_type == 'video':
                 res = engine.analyze_video(media_path, progress_cb=cb, rider=rider, **params)
             else:
@@ -257,6 +260,7 @@ async def create_job(
     flexibility: str = Form("average"),
     pains: Optional[str] = Form(""),
     view: str = Form("side"),
+    analysis: str = Form("standard"),
     lang: str = Form("en"),
     inseam_cm: Optional[float] = Form(None),
     weight_kg: Optional[float] = Form(None),
@@ -268,6 +272,8 @@ async def create_job(
     lang = norm_lang(lang)
     if view not in ('side', 'front', 'rear'):
         raise HTTPException(400, "Choose the side, front or rear view.")
+    if analysis not in ('standard', 'fatigue'):
+        raise HTTPException(400, "Choose the standard or the fatigue analysis.")
     if profile not in fp.PROFILES:
         raise HTTPException(400, f"Unknown riding style '{profile}'")
     if flexibility not in fp.FLEXIBILITY:
@@ -320,11 +326,14 @@ async def create_job(
         shutil.rmtree(sdir, ignore_errors=True)
         raise HTTPException(400, "Choose a video or photo to analyse.")
 
+    if analysis == 'fatigue' and (media_type == 'image' or view != 'side'):
+        shutil.rmtree(sdir, ignore_errors=True)
+        raise HTTPException(400, "The fatigue analysis needs a side-view video.")
     if view != 'side' and media_type == 'image':
         shutil.rmtree(sdir, ignore_errors=True)
         raise HTTPException(400, "Front and rear analysis needs a video, not a photo.")
     params = dict(profile_key=profile, backend=backend, crank_mm=crank_mm, rider_height_cm=rider_height,
-                  flexibility=flexibility, pains=pain_list, view=view, lang=lang)
+                  flexibility=flexibility, pains=pain_list, view=view, lang=lang, analysis=analysis)
     rider = {'name': (rider_name or '').strip()[:60], 'bike': (bike_name or '').strip()[:60],
              'height_cm': rider_height, 'crank_mm': crank_mm, **details}
     jid = uuid.uuid4().hex
@@ -547,10 +556,22 @@ def _training_for(sid, data, start=None, shift=0.0):
         raise HTTPException(404, "No training data for this measurement.")
     duration = (data.get('quality') or {}).get('duration_s') or 0
     try:
+        wins = [(w['label'], w['from_s'], w['to_s']) for w in ((data.get('fatigue') or {}).get('windows') or [])]
+        # A fatigue clip is longer than its first window: the file time marks the end of the whole clip
+        clip_s = (data.get('fatigue') or {}).get('clip_s') or duration
         return training.build(fit_path, _media_path(sid, data), duration, data.get('track'),
-                              mtime_ms=(data.get('source') or {}).get('mtime_ms'), start_override=start, shift_s=shift)
+                              mtime_ms=_clip_start_mtime(data, clip_s, duration), start_override=start, shift_s=shift,
+                              windows=wins or None)
     except training.TrainingError as err:
         raise HTTPException(400, str(err))
+
+
+def _clip_start_mtime(data, clip_s, duration):
+    """The file time training.video_start expects: start of the analysed part + its duration."""
+    mtime = (data.get('source') or {}).get('mtime_ms')
+    if not mtime:
+        return None
+    return mtime - (clip_s - duration) * 1000.0
 
 
 def _store_training(sid, data, tr):

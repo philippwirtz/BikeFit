@@ -119,6 +119,44 @@ export function renderProtocol(d, config) {
     $("#references").append(h("li", { class: "ref-note" }, t("No published ranges exist for this riding style; all targets are estimates.")));
   }
   $("#followup").replaceChildren(...b.followup.map((x) => h("li", {}, x)));
+  renderFatigue(d, b);
+}
+
+/** +1,2 / −0,4 / ±0,0: a difference that rounds to zero gets no sign. */
+function signedDelta(v, digits) {
+  const r = Number(v.toFixed(digits));
+  if (r === 0) return `±${num(0, digits)}`;
+  return `${r > 0 ? "+" : "−"}${num(Math.abs(r), digits)}`;
+}
+
+/** Start vs end of a long clip: one row per reading, change judged against measurement noise. */
+function renderFatigue(d, b) {
+  const box = $("#fatigue");
+  const f = b?.fatigue;
+  box.hidden = !f;
+  if (!f) return box.replaceChildren();
+  const tw = d.training?.windows;
+  const unit = (r, v) => (r.unit === "°" ? `${num(v)}°` : r.unit === "%" ? `${num(v)} %` : `${num(v, 0)} ${t(r.unit)}`);
+  const rows = f.rows.map((r) => h("tr", {},
+    h("th", { scope: "row" }, r.label),
+    h("td", { class: "num" }, unit(r, r.start)), h("td", { class: "num" }, unit(r, r.end)),
+    h("td", { class: "num" }, signedDelta(r.delta, r.unit === "°" || r.unit === "%" ? 1 : 0)),
+    h("td", { class: r.real ? "tone-fix" : "t-muted" }, r.real == null ? "–" : r.real ? t("larger than noise") : t("within noise"))));
+  if (tw?.start?.power_avg != null && tw?.end?.power_avg != null) {
+    rows.push(h("tr", {}, h("th", { scope: "row" }, t("Power")),
+      h("td", { class: "num" }, `${num(tw.start.power_avg, 0)} W`), h("td", { class: "num" }, `${num(tw.end.power_avg, 0)} W`),
+      h("td", { class: "num" }, signedDelta(tw.end.power_avg - tw.start.power_avg, 0)),
+      h("td", { class: "t-muted" }, "–")));
+  }
+  box.replaceChildren(
+    h("h3", { class: "t-h3 sub-title" }, "Start against end"),
+    h("p", { class: "t-small t-secondary" }, t("Minutes {a1}–{a2} against {b1}–{b2} of the {c} min clip.", {
+      a1: f.start.from, a2: f.start.to, b1: f.end.from, b2: f.end.to, c: f.clip })),
+    h("div", { class: "table-scroll" }, h("table", { class: "data-table fatigue-table" },
+      h("thead", {}, h("tr", {}, h("th", { scope: "col" }, "Reading"), h("th", { scope: "col" }, "Start"), h("th", { scope: "col" }, "End"),
+        h("th", { scope: "col" }, "Difference"), h("th", { scope: "col" }, "Beyond noise?"))),
+      h("tbody", {}, ...rows))),
+    f.assessment.length ? h("ul", { class: "assessment" }, ...f.assessment.map((x) => h("li", {}, x))) : "");
 }
 
 /** Step bar: jumps to a part and marks the part currently on screen. */

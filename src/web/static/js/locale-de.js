@@ -749,4 +749,15 @@ export const DE = {
   "No start time for the clip. Set it by hand.": "Keine Startzeit für den Clip gefunden. Setze sie von Hand.",
   "The FIT file does not cover the time of the clip. Check the file or set the start by hand.": "Die FIT-Datei deckt die Zeit des Clips nicht ab. Prüfe die Datei oder setze den Start von Hand.",
   "The FIT file has almost no data during the clip.": "Die FIT-Datei enthält während des Clips kaum Daten.",
+  // Fatigue
+  "Analysis": "Auswertung",
+  "Standard (first 45 s)": "Standard (erste 45 s)",
+  "Fatigue (start vs end)": "Ermüdung (Anfang gegen Ende)",
+  "Fatigue: film 2–10 minutes at race or threshold effort. BikeFit compares the first and the last 45 seconds and shows whether your position holds.": "Ermüdung: Filme 2–10 Minuten bei Wettkampf- oder Schwellenbelastung. BikeFit vergleicht die ersten und die letzten 45 Sekunden und zeigt, ob deine Position hält.",
+  "Start against end": "Anfang gegen Ende",
+  "Minutes {a1}–{a2} against {b1}–{b2} of the {c} min clip.": "Minute {a1}–{a2} gegen {b1}–{b2} des {c}-min-Clips.",
+  "Start": "Anfang",
+  "End": "Ende",
+  "The fatigue analysis needs a side-view video.": "Die Ermüdungsanalyse braucht ein Video von der Seite.",
+  "Choose the standard or the fatigue analysis.": "Wähle die Standard- oder die Ermüdungsanalyse.",
 };
