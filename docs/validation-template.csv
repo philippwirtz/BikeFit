@@ -1,0 +1,5 @@
+rider,condition,clip,metric,fit,reference,reference_method,examiner,saddle_height_mm,note
+R01,preferred,R01_preferred_1.mp4,knee_ext,,,markers,,,
+R01,preferred,R01_preferred_1.mp4,knee_flex,,,markers,,,
+R01,preferred,R01_preferred_1.mp4,hip_closed,,,markers,,,
+R01,preferred,,knee_ext,,,goniometer,,,180 minus static flexion; mean of two readings

@@ -360,6 +360,8 @@ In the video step of a new measurement, set **Camera view** to Front or Rear and
 
 ## Validating the measurement
 
+The study design (riders, conditions, markers, goniometer, acceptance criteria, sample size) is in [docs/VALIDATION.md](docs/VALIDATION.md), with a record sheet in [docs/validation-template.csv](docs/validation-template.csv).
+
 ```bash
 # Repeatability: film each rider 3+ times without touching the bike, analyse each clip, then:
 python scripts/repeatability.py --rider anna <fit-id> <fit-id> <fit-id> --rider ben <fit-id> ... --write
@@ -367,7 +369,7 @@ python scripts/repeatability.py --rider anna <fit-id> <fit-id> <fit-id> --rider 
 python scripts/bland_altman.py measurements.csv --plot output/validation
 ```
 
-`repeatability.py` reports SEM, MDC95 = 1.96·√2·SEM (Weir 2005) and, with two or more riders, ICC(2,1) (Shrout & Fleiss 1979). `--write` saves the result to `assets/validation.json`, which widens the uncertainty intervals and drives the compare view (the history view writes the same file for a single rider). `bland_altman.py` reports bias and 95 % limits of agreement (Bland & Altman 1986).
+`repeatability.py` reports SEM, MDC95 = 1.96·√2·SEM (Weir 2005) and, with two or more riders, ICC(2,1) (Shrout & Fleiss 1979). `--write` saves the result to `assets/validation.json`, which widens the uncertainty intervals and drives the compare view (the history view writes the same file for a single rider). `bland_altman.py` reports bias with its 95 % CI, limits of agreement with approximate CIs (Bland & Altman 1986, 1999) and the proportional-bias slope; with a `rider` column and several conditions per rider it uses the method for repeated measurements (Bland & Altman 2007).
 
 ```bash
 # Compare track smoothing methods on the same keypoints (example clips by default):
