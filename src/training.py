@@ -220,8 +220,11 @@ def window(records, start, duration_s, vid_rpm=None, method='manual', corr=None)
     }
 
 
-def build(fit_path, video_path, duration_s, track, mtime_ms=None, start_override=None, shift_s=0.0):
-    """Everything the studio stores for a clip's training data. start_override: ISO UTC string."""
+def build(fit_path, video_path, duration_s, track, mtime_ms=None, start_override=None, shift_s=0.0, windows=None):
+    """
+    Everything the studio stores for a clip's training data. start_override: ISO UTC string.
+    windows: [(label, from_s, to_s)] seconds of the file to summarise as well (fatigue comparison).
+    """
     records, info = parse_fit(fit_path)
     vid_rpm = video_cadence(track, duration_s)
     if start_override:
@@ -239,4 +242,11 @@ def build(fit_path, video_path, duration_s, track, mtime_ms=None, start_override
         method = 'manual'
     out = window(records, start, duration_s, vid_rpm, method or 'manual', corr)
     out['file'] = info
+    if windows:
+        out['windows'] = {}
+        for label, lo, hi in windows:
+            try:
+                out['windows'][label] = window(records, start + timedelta(seconds=lo), hi - lo)['summary']
+            except TrainingError:
+                out['windows'][label] = None
     return out

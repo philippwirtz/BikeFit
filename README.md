@@ -40,6 +40,7 @@ BikeFit is an independent open-source project and is not affiliated with MyVeloF
 
 - **Setup log per bike.** Note saddle height, setback, tilt, stem, spacers, crank and cleats with a date. Each change is shown with the measurement before and after it and whether the angles moved beyond noise; changes are marked in the history charts, and the finding report lists the setup of the day.
 - **Training data from FIT files.** Add the FIT file of the ride (bike computer, trainer app, watch) to a measurement: BikeFit finds the clip by the video's recording or file time (refined by the cadence pattern when it varies), shows power, cadence, heart rate and speed during the clip, cross-checks the cadence against the video and lets you shift the start by hand. `scripts/make_fit.py` writes a test file.
+- **Fatigue analysis.** Film 2–10 minutes at race or threshold effort and choose *Fatigue* in the video step. BikeFit analyses the first and the last 45 seconds and shows, reading by reading, whether the position changes beyond measurement noise (torso dropping, back rounding, knee angle drifting), with the power of both windows when a FIT file is added.
 
 ### Also included
 

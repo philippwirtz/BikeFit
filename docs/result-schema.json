@@ -19,6 +19,19 @@
           ],
           "default": null
         },
+        "fatigue": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Fatigue"
+        },
         "method": {
           "additionalProperties": true,
           "title": "Method",
@@ -860,6 +873,19 @@
       ],
       "default": null,
       "title": "Training"
+    },
+    "fatigue": {
+      "anyOf": [
+        {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Fatigue"
     },
     "parent": {
       "anyOf": [

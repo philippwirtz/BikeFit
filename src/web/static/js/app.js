@@ -347,6 +347,7 @@ async function submitFit(e) {
   form.append("rider_name", store.get("name", ""));
   form.append("bike_name", store.get("bike", ""));
   form.append("view", $("#view-choices input:checked")?.value || "side");
+  form.append("analysis", $("#analysis-choices input:checked")?.value || "standard");
   form.append("lang", getLang());
   for (const [k, field] of [["inseam", "inseam_cm"], ["weight", "weight_kg"], ["saddle", "saddle_height_mm"], ["sta", "seat_tube_deg"]]) {
     const v = store.get(k, "");
@@ -1144,6 +1145,12 @@ async function boot() {
   initWizard();
   initLive();
   initProtocolSteps();
+  // The fatigue analysis is for side-view videos only
+  $("#view-choices")?.addEventListener("change", () => {
+    const side = ($("#view-choices input:checked")?.value || "side") === "side";
+    $("#analysis-field").hidden = !side;
+    if (!side) $('#analysis-choices input[value="standard"]').checked = true;
+  });
   initSettings();
   initShortcuts();
   $("#fit-profile").addEventListener("change", (e) => rescore(e.target.value));

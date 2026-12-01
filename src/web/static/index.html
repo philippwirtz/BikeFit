@@ -362,6 +362,15 @@
                 <p class="field-hint">Front and rear views check knee tracking, pelvic rock and left/right symmetry. They give hints only, no score.</p>
               </fieldset>
 
+              <fieldset class="field" id="analysis-field">
+                <legend class="field-label">Analysis</legend>
+                <div class="segmented" id="analysis-choices">
+                  <label><input type="radio" name="analysis" value="standard" checked><span>Standard (first 45 s)</span></label>
+                  <label><input type="radio" name="analysis" value="fatigue"><span>Fatigue (start vs end)</span></label>
+                </div>
+                <p class="field-hint">Fatigue: film 2–10 minutes at race or threshold effort. BikeFit compares the first and the last 45 seconds and shows whether your position holds.</p>
+              </fieldset>
+
               <p class="field-error" id="video-error" role="alert" hidden></p>
 
               <div class="wizard-footer">
@@ -564,6 +573,7 @@
               <ol class="references" id="references"></ol>
             </div>
           </div>
+          <section class="fatigue" id="fatigue" hidden aria-label="Start against end"></section>
           <ul class="metric-list" id="metrics" hidden></ul>
         </section>
 

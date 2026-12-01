@@ -1333,3 +1333,8 @@ dialog.dialog-xl { width: min(1180px, calc(100vw - 24px)); max-width: none; }
 .sync-controls .input { width: 8.5rem; min-height: 32px; padding-block: 0; }
 .btn.is-busy { opacity: 0.6; pointer-events: none; }
 #fit-file:focus-visible + .btn { outline: 2px solid var(--color-focus, var(--color-accent-graphic)); outline-offset: 2px; }
+
+/* Fatigue comparison */
+.fatigue { margin-top: var(--s-8); display: grid; gap: var(--s-3); max-width: 860px; }
+.fatigue .tone-fix { color: var(--color-fix); font-weight: 550; }
+.fatigue .assessment { margin-top: var(--s-2); }
