@@ -1,0 +1,158 @@
+"""
+The fit as a structured finding report ("Befund"): question, method, findings, assessment,
+plan, follow-up and references, the way a lab writes up a measurement.
+
+build() turns a scored result into a JSON-friendly dict that the web studio and the PDF both
+render, so the two always say the same thing.
+"""
+from src import evidence
+from src import fit_profiles as fp
+from src.i18n import t
+
+MODE_LABEL = {'video': "Side-view video", 'image': "Single photo"}
+GRADE_LABEL = {'good': "good quality", 'fair': "fair quality", 'poor': "poor quality"}
+STATUS_LABEL = {'ok': "In range", 'watch': "Borderline", 'fix': "Adjust", 'na': "n/a"}
+
+
+def _question(res, loc, lang):
+    rider = res.get('rider') or {}
+    prof = loc['profiles'][res['profile']]
+    pains = [loc['pains'][p] for p in rider.get('pains') or () if p in loc['pains']]
+    flex = loc['flexibility'].get(rider.get('flexibility') or 'average', {}).get('label')
+    return {
+        'rider': rider.get('name') or '',
+        'profile': prof['name'],
+        'goal': prof.get('blurb') or '',
+        'flexibility': flex,
+        'complaints': pains,
+        'text': t(lang, "Position check for {p}. Complaints: {c}.", p=prof['name'],
+                  c=', '.join(pains) if pains else t(lang, "none reported")),
+    }
+
+
+def _method(res, lab, validation, lang):
+    q = res.get('quality') or {}
+    bio = res.get('biomech') or {}
+    rows = [(t(lang, "Recording"), t(lang, MODE_LABEL.get(res.get('mode'), res.get('mode') or '')))]
+    if res.get('backend_name'):
+        rows.append((t(lang, "Pose model"), res['backend_name']))
+    if q.get('duration_s'):
+        rows.append((t(lang, "Duration"), t(lang, "{s:.1f} s, {n} frames", s=q['duration_s'],
+                                            n=q.get('frames_analysed') or 0)))
+    if bio.get('cycles_detected'):
+        rows.append((t(lang, "Pedal strokes modelled"), str(bio['cycles_detected'])))
+    if bio.get('cadence_rpm'):
+        rows.append((t(lang, "Cadence"), t(lang, "{c:.0f} rpm", c=bio['cadence_rpm'])))
+    if bio.get('scale_label'):
+        rows.append((t(lang, "Scale from"), bio['scale_label']))
+    if q.get('grade'):
+        rows.append((t(lang, "Capture quality"), t(lang, GRADE_LABEL.get(q['grade'], q['grade']))))
+    sources = {v['source'] for v in lab.values() if v.get('source')}
+    if 'repeatability' in sources:
+        unc = t(lang, "95 % interval from this fit's stroke model, widened to ±1.96 SEM from your repeatability "
+                      "study where that is larger.")
+    elif sources:
+        unc = t(lang, "95 % interval from this fit's stroke model (bootstrap over pedal strokes). No "
+                      "repeatability study yet, so re-filming scatter is not included.")
+    else:
+        unc = t(lang, "A single photo has no stroke model, so no uncertainty can be given.")
+    rows.append((t(lang, "Uncertainty"), unc))
+    return {'rows': [{'label': a, 'value': b} for a, b in rows], 'validated': bool(validation)}
+
+
+def _findings(res, lab, loc, refs_used, lang):
+    out = []
+    for k, meta in loc['metrics'].items():
+        v = (res.get('metrics') or {}).get(k)
+        if not v or k not in (res.get('ranges') or {}):
+            continue
+        lo, hi = res['ranges'][k]
+        lb = lab.get(k) or {}
+        ev = lb.get('evidence') or {'level': 'estimate', 'refs': []}
+        nums = []
+        for r in ev['refs']:
+            if r not in refs_used:
+                refs_used.append(r)
+            nums.append(refs_used.index(r) + 1)
+        status = (res.get('statuses') or {}).get(k, 'na')
+        out.append({
+            'key': k, 'label': meta['label'], 'short': meta['short'],
+            'value': v, 'interval': [lb['lo'], lb['hi']] if lb.get('lo') is not None else None,
+            'u': lb.get('u'), 'target': [lo, hi],
+            'status': status, 'status_label': t(lang, STATUS_LABEL[status]),
+            'certainty': lb.get('certainty', 'unknown'),
+            'certainty_label': lb.get('certainty_label') or t(lang, evidence.CERTAINTY_LABEL['unknown']),
+            'evidence': ev['level'], 'evidence_label': t(lang, evidence.LEVEL_LABEL[ev['level']]),
+            'refs': nums,
+        })
+    return out
+
+
+def _assessment(res, findings, lang):
+    lines = []
+    if not findings:
+        return lines
+    sure_in = [f for f in findings if f['certainty'] == 'sure_in']
+    sure_out = [f for f in findings if f['certainty'] == 'sure_out']
+    unsure = [f for f in findings if f['certainty'] == 'uncertain']
+    if any(f['certainty'] != 'unknown' for f in findings):
+        lines.append(t(lang, "{a} of {n} readings are clearly in range, {b} clearly outside, {c} too close to a "
+                             "limit to call.", a=len(sure_in), n=len(findings), b=len(sure_out), c=len(unsure)))
+    for f in sure_out:
+        lo, hi = f['target']
+        side = t(lang, "below") if f['value'] < lo else t(lang, "above")
+        lines.append(t(lang, "{m} is clearly {side} the target: {v:.1f}° (±{u:.1f}°), target {lo:g}–{hi:g}°.",
+                       m=f['short'], side=side, v=f['value'], u=f['u'] or 0, lo=lo, hi=hi))
+    for f in unsure:
+        lines.append(t(lang, "{m}: {v:.1f}° is within the measurement uncertainty (±{u:.1f}°) of a limit. Film again "
+                             "before changing anything for this reading.", m=f['short'], v=f['value'], u=f['u'] or 0))
+    for f in findings:
+        if f['evidence'] == 'estimate' and f['status'] in ('watch', 'fix'):
+            lines.append(t(lang, "The target range for {m} is an estimate without a published source. Only act on it "
+                                 "if you have complaints.", m=f['short']))
+    if (res.get('quality') or {}).get('grade') == 'poor':
+        lines.append(t(lang, "Capture quality is poor, so this finding is only a rough orientation."))
+    return lines
+
+
+def _plan(res):
+    return [{'title': r['title'], 'detail': r['detail']} for r in res.get('recommendations') or []]
+
+
+def _followup(res, validation, lang, cadence):
+    lines = []
+    mdc = ((validation or {}).get('metrics') or {}).get('knee_ext', {}).get('mdc95')
+    if mdc:
+        lines.append(t(lang, "After a change, film again. Changes in knee extension below {m:.1f}° cannot be told apart "
+                             "from measurement noise (MDC95 from your repeatability study).", m=mdc))
+    else:
+        lines.append(t(lang, "For a reliable before/after comparison, film three clips without changing the bike "
+                             "(set the camera up again in between) and save them as a repeatability study."))
+    lines.append(t(lang, "Re-test after a few rides with the new setting: same camera position, same bike on the same "
+                         "trainer, steady {lo}–{hi} rpm.", lo=cadence[0], hi=cadence[1]))
+    return lines
+
+
+def build(res, validation=None, lang='en', cadence=(80, 95)):
+    """Structured finding report for a scored side-view video or photo result (None for other modes)."""
+    if res.get('mode') not in ('video', 'image') or not res.get('profile'):
+        return None
+    loc = fp.localized(lang)
+    profile = fp.PROFILES[res['profile']]
+    lab = evidence.assess(res, profile, validation, lang,
+                          fp.PROFILES[evidence.STUDY_PROFILE]['ranges'])
+    refs_used = []
+    findings = _findings(res, lab, loc, refs_used, lang)
+    if (validation or {}).get('metrics') and 'weir' not in refs_used:
+        refs_used.append('weir')
+    all_refs = {r['id']: r for r in evidence.references(lang)}
+    return {
+        'question': _question(res, loc, lang),
+        'method': _method(res, lab, validation, lang),
+        'findings': findings,
+        'assessment': _assessment(res, findings, lang),
+        'plan': _plan(res),
+        'followup': _followup(res, validation, lang, cadence),
+        'references': [dict(all_refs[r], n=i + 1) for i, r in enumerate(refs_used)],
+        'estimate_profile': bool(profile.get('estimate')),
+    }

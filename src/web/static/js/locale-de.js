@@ -535,4 +535,7 @@ export const DE = {
   "{j} through the pedal stroke": "{j} über den Tretzyklus",
   "Min": "Min",
   "Max": "Max",
+  // Measurement lab
+  "Strength of the source behind the target range": "Belegstärke der Quelle hinter dem Zielbereich",
+  "No published source for this range: treat it as an estimate.": "Keine publizierte Quelle für diesen Bereich: als Schätzung behandeln.",
 };

@@ -584,12 +584,14 @@ function metricRow(d, key, meta) {
   min = Math.min(min, v - 4, ci ? ci[0] - 2 : v);
   max = Math.max(max, v + 4, ci ? ci[1] + 2 : v);
   const P = (x) => `${((x - min) / (max - min)) * 100}%`;
-  const half = ci ? (ci[1] - ci[0]) / 2 : null;
+  // Same ± as the finding report: the larger side of the uncertainty interval
+  const half = d.befund?.findings?.find((x) => x.key === key)?.u ?? (ci ? (ci[1] - ci[0]) / 2 : null);
   return h("li", { class: "metric" },
     h("div", { class: "metric-top" },
       h("span", { class: "metric-name" }, meta.short),
       h("span", { class: "metric-value num" }, deg(v), half != null ? h("small", { "aria-label": t("plus or minus {n} degrees", { n: fix(half) }) }, `±${fix(half)}`) : "")),
     h("div", { class: "metric-sub" }, h("span", {}, t("Target {lo}–{hi}°", { lo, hi })), statusBadge(d.statuses[key])),
+    labLine(d, key),
     h("div", { class: "gauge", role: "img", "aria-label": t("{m} {v}, target {lo} to {hi} degrees", { m: meta.short, v: deg(v), lo, hi }) },
       h("div", { class: "gauge-band", style: `left:${P(lo)};width:calc(${P(hi)} - ${P(lo)})` }),
       ci ? h("div", { class: "gauge-ci", style: `left:${P(ci[0])};width:calc(${P(ci[1])} - ${P(ci[0])})` }) : "",
@@ -597,7 +599,29 @@ function metricRow(d, key, meta) {
     h("details", {},
       h("summary", {}, icon("chevron-right"), "What this means"),
       h("p", {}, meta.explain),
-      det?.at_deg != null ? h("p", {}, t("Reached at {a}° of crank rotation, from {n} strokes.", { a: Math.round(det.at_deg), n: det.strokes })) : ""));
+      det?.at_deg != null ? h("p", {}, t("Reached at {a}° of crank rotation, from {n} strokes.", { a: Math.round(det.at_deg), n: det.strokes })) : "",
+      labSources(d, key)));
+}
+
+const CERTAINTY_TONE = { sure_in: "ok", sure_out: "fix", uncertain: "watch", unknown: "" };
+
+/** Measurement lab: is the whole uncertainty interval on one side of a limit, and how well is the target backed? */
+function labLine(d, key) {
+  const f = d.befund?.findings?.find((x) => x.key === key);
+  if (!f) return "";
+  return h("div", { class: "metric-lab" },
+    h("span", { class: `lab-certainty lab-${CERTAINTY_TONE[f.certainty] || "na"}` }, f.certainty_label),
+    h("span", { class: `lab-evidence lab-ev-${f.evidence}`, title: t("Strength of the source behind the target range") },
+      f.evidence_label, f.refs.length ? ` [${f.refs.join(", ")}]` : ""));
+}
+
+function labSources(d, key) {
+  const f = d.befund?.findings?.find((x) => x.key === key);
+  const refs = (f?.refs || []).map((n) => d.befund.references.find((r) => r.n === n)).filter(Boolean);
+  if (!refs.length) return f ? h("p", { class: "t-small t-secondary" }, "No published source for this range: treat it as an estimate.") : "";
+  return h("ol", { class: "lab-refs" }, ...refs.map((r) => h("li", { value: r.n },
+    r.url ? h("a", { href: r.url, target: "_blank", rel: "noopener" }, r.short) : r.short,
+    h("span", { class: "t-muted" }, ` · ${r.level_label}`))));
 }
 
 function renderSnapshots(d) {

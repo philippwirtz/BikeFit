@@ -131,7 +131,8 @@ def _python_templates():
                         (fp.FLEXIBILITY, ('label', 'help'))):
         out.update(row[k] for row in table.values() for k in keys if k in row)
     out.update(fp.PAINS.values())
-    out.update(report.STATUS_TXT.values())
+    out.update(report.CERTAINTY_SHORT.values())
+    out.update(report.EVIDENCE_SHORT.values())
     out.update(text for pair in frontal._FLAG_TEXT.values() for text in pair)
     out.update(label for _, label in posture.VERDICTS.values())
     with open(os.path.join(ROOT, 'src', 'engine.py'), encoding='utf-8') as f:
@@ -184,10 +185,10 @@ def test_pdf_and_saddle_target_mention_steps_for_large_changes(demo):
     res['metrics']['knee_ext'] = 128.0
     engine.score_result(res, 'tri_tt')
     lines = []
-    original = report._latin
-    report._latin = lambda text: lines.append(text) or original(text)
+    original = report._txt
+    report._txt = lambda text: lines.append(text) or original(text)
     try:
         report.generate_fit_report(res, {})
     finally:
-        report._latin = original
+        report._txt = original
     assert any('Reach it in 3–5 mm steps.' in line for line in lines)

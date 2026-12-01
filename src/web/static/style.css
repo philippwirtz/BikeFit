@@ -778,6 +778,16 @@ legend { padding: 0; }
 .metric-name { font-weight: 550; font-size: 0.9375rem; display: flex; align-items: center; gap: 6px; min-width: 0; }
 .metric-value { font-size: 1.375rem; font-weight: 640; letter-spacing: -0.01em; white-space: nowrap; }
 .metric-value small { font-size: 0.8125rem; font-weight: 450; color: var(--color-text-muted); margin-inline-start: 4px; font-variant-numeric: tabular-nums; }
+.metric-lab { display: flex; justify-content: space-between; align-items: center; gap: var(--s-2); margin-top: var(--s-1); font-size: 0.75rem; }
+.lab-certainty { display: inline-flex; align-items: center; gap: 6px; color: var(--color-text-muted); }
+.lab-certainty::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.lab-ok { color: var(--color-ok); }
+.lab-watch { color: var(--color-watch); }
+.lab-fix { color: var(--color-fix); }
+.lab-evidence { color: var(--color-text-muted); font-variant-numeric: tabular-nums; border-bottom: 1px dotted currentColor; }
+.lab-ev-study { color: var(--color-accent-text); }
+.lab-refs { margin: var(--s-2) 0 0; padding-left: 1.4em; font-size: 0.8125rem; }
+.lab-refs li { margin-bottom: 2px; }
 .metric-sub { display: flex; justify-content: space-between; align-items: center; gap: var(--s-2); margin-top: var(--s-1); font-size: 0.8125rem; color: var(--color-text-muted); }
 .gauge { position: relative; height: 8px; border-radius: 4px; background: var(--color-surface-hover); margin-top: var(--s-3); }
 .gauge-band { position: absolute; top: 0; bottom: 0; background: var(--color-chart-band); border-inline: 2px solid var(--color-ok); border-radius: 2px; }
