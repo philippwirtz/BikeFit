@@ -1,6 +1,6 @@
 // BikeFit Fit Studio: router and views.
 import {
-  $, $$, h, icon, api, upload, toast, store, deg, mm, num0, pct, dateFmt, clock,
+  $, $$, h, svg, icon, api, upload, toast, store, deg, mm, num0, pct, dateFmt, clock,
   reducedMotion, withLang, fix,
 } from "./util.js";
 import { poseAt, drawPose, fitCanvas, containRect } from "./overlay.js";
@@ -27,7 +27,7 @@ const app = {
 // ======================================================================
 // Router
 // ======================================================================
-const TITLES = { home: "BikeFit · Bike fit from a phone video", fits: "My fits · BikeFit", new: "New fit · BikeFit", analyzing: "Measuring · BikeFit", fit: "Fit report · BikeFit", history: "History · BikeFit" };
+const TITLES = { home: "BikeFit · Bike fit from a phone video", fits: "My measurements · BikeFit", new: "New measurement · BikeFit", analyzing: "Measuring · BikeFit", fit: "Finding report · BikeFit", history: "History · BikeFit" };
 
 function parseHash() {
   const raw = location.hash.replace(/^#\/?/, "");
@@ -153,8 +153,9 @@ function fitListItem(s, grouped = false) {
       thumb,
       h("div", { style: "min-width:0" },
         h("div", { class: "fit-item-title" }, grouped ? (app.config.profiles[s.profile]?.short || s.profile_name)
-          : `${s.rider_name || s.title || t("Fit")} · ${app.config.profiles[s.profile]?.short || s.profile_name}`),
-        h("div", { class: "fit-item-meta" }, `${dateFmt(s.created)} · ${s.mode === "image" ? t("Photo") : t("Video")}${s.parent ? ` · ${t("re-test")}` : ""}`)),
+          : `${s.rider_name || s.title || t("Fit")}, ${app.config.profiles[s.profile]?.short || s.profile_name}`),
+        h("div", { class: "fit-item-meta" }, h("span", {}, dateFmt(s.created)), h("span", {}, s.mode === "image" ? t("Photo") : t("Video")),
+          s.parent ? h("span", {}, t("re-test")) : "")),
       h("span", { class: "score-pill", "aria-label": t("Score {s}", { s: s.score ?? t("not available") }) }, s.score ?? "–")));
 }
 
@@ -215,7 +216,7 @@ async function showFits() {
   const sessions = await loadSessions();
   const list = $("#fits-list");
   const demoItem = app.config?.demo_available
-    ? h("p", { class: "t-small t-muted", style: "margin-top: var(--s-6)" }, "Looking for an example? ", h("a", { href: "#/fit/demo" }, "Open the sample fit report"), ".")
+    ? h("p", { class: "t-small t-muted", style: "margin-top: var(--s-6)" }, "Looking for an example? ", h("a", { href: "#/fit/demo" }, "Open the example report"), ".")
     : null;
   list.replaceChildren(...(sessions.length ? groupedFits(sessions) : [emptyFits()]), demoItem || "");
 }
@@ -430,9 +431,40 @@ function logStep(msg) {
   list.append(h("li", {}, h("span", { class: "run-log-time" }, stamp), h("span", { class: "run-log-text", "data-no-i18n": "" }, progressText(msg))));
 }
 
+/**
+ * Progress as one turn of the crank: the arc fills clockwise from top dead centre and the crank
+ * arm points at the current fraction, with the same crank-angle marks as the knee chart.
+ */
+const DIAL = { r: 104, c: 130 };
+function runDial() {
+  const { r, c } = DIAL;
+  const at = (deg, rad) => [c + rad * Math.sin((deg * Math.PI) / 180), c - rad * Math.cos((deg * Math.PI) / 180)];
+  const marks = [[0, "TDC"], [90, "3 o'clock"], [180, "BDC"], [270, "9 o'clock"]];
+  const g = svg("svg", { viewBox: "0 0 260 260", class: "dial-svg", "aria-hidden": "true" },
+    svg("circle", { class: "dial-track", cx: c, cy: c, r }),
+    svg("circle", { class: "dial-arc", id: "dial-arc", cx: c, cy: c, r, pathLength: 100, "stroke-dasharray": "0 100", transform: `rotate(-90 ${c} ${c})` }),
+    ...Array.from({ length: 24 }, (_, i) => {
+      const [x1, y1] = at(i * 15, r - (i % 6 === 0 ? 14 : 8));
+      const [x2, y2] = at(i * 15, r - 3);
+      return svg("line", { class: i % 6 === 0 ? "dial-tick major" : "dial-tick", x1, y1, x2, y2 });
+    }),
+    ...marks.map(([deg, label]) => {
+      const [x, y] = at(deg, r + 16);
+      return svg("text", { class: "dial-label", x, y: y + 4, "text-anchor": deg === 90 ? "start" : deg === 270 ? "end" : "middle" }, t(label));
+    }),
+    svg("g", { class: "dial-crank", id: "dial-crank", style: `transform-origin: ${c}px ${c}px` },
+      svg("line", { class: "dial-arm", x1: c, y1: c, x2: c, y2: c - r + 22 }),
+      svg("rect", { class: "dial-pedal", x: c - 11, y: c - r + 17, width: 22, height: 10, rx: 3 })),
+    svg("circle", { class: "dial-ring", cx: c, cy: c, r: 30 }),
+    svg("circle", { class: "dial-hub", cx: c, cy: c, r: 6 }));
+  return h("div", { class: "dial" }, g, h("div", { class: "dial-center" }, h("span", { class: "run-pct", id: "progress-pct" }, "0%")));
+}
+
 function setProgress(frac, msg, stage) {
   const p = Math.round(Math.max(0, Math.min(1, frac)) * 100);
-  $("#progress-fill").style.width = `${p}%`;
+  if (!$("#dial-arc")) $("#progress-bar").replaceChildren(runDial());
+  $("#dial-arc").setAttribute("stroke-dasharray", `${p} 100`);
+  $("#dial-crank").style.transform = `rotate(${p * 3.6}deg)`;
   $("#progress-bar").setAttribute("aria-valuenow", String(p));
   $("#progress-pct").textContent = `${p}%`;
   if (msg) {
@@ -445,7 +477,7 @@ function setProgress(frac, msg, stage) {
 
 function showJobError(msg) {
   clearTimeout(pollTimer);
-  $("#progress-logo").replaceChildren(logoAnim({ mode: "static", size: 72 }));
+  $("#progress-bar").classList.add("is-stopped");
   $("#progress-error").hidden = false;
   $("#progress-error-msg").textContent = msg;
   $("#progress-title").textContent = "Measurement stopped";
@@ -455,7 +487,8 @@ function showJobError(msg) {
 
 function watchJob(id) {
   clearTimeout(pollTimer);
-  $("#progress-logo").replaceChildren(logoAnim({ mode: "ride", size: 72 }));
+  $("#progress-bar").replaceChildren(runDial());
+  $("#progress-bar").classList.remove("is-stopped");
   $("#progress-error").hidden = true;
   $("#progress-title").textContent = "Measurement running";
   if (!id || id === "upload") {
@@ -494,16 +527,16 @@ async function showFit(id) {
   let data;
   const page = $('[data-view="fit"] .page');
   page.classList.add("fit-loading");
-  $("#fit-title").textContent = "Loading fit…";
+  $("#fit-title").textContent = "Loading the finding report…";
   const msg = $("#stage-message");
   msg.hidden = false;
-  msg.replaceChildren(loaderBlock("Loading your fit"));
+  msg.replaceChildren(loaderBlock("Loading the finding report"));
   try {
     data = await api(`/api/sessions/${encodeURIComponent(id)}`);
   } catch (err) {
     page.classList.remove("fit-loading");
     msg.replaceChildren(h("p", {}, "This fit couldn't be loaded."));
-    $("#fit-title").textContent = "Fit not found";
+    $("#fit-title").textContent = "Finding report not found";
     $("#fit-meta").replaceChildren(h("span", {}, err.message), h("a", { href: "#/fits" }, "Back to my fits"));
     return;
   }
@@ -518,13 +551,12 @@ async function showFit(id) {
 }
 
 function renderFitHeader(d) {
-  $("#fit-title").textContent = d.rider?.name ? t("{n}'s fit", { n: d.rider.name }) : d.id === "demo" ? "Sample fit report" : "Fit report";
+  $("#fit-title").textContent = d.rider?.name ? t("Finding report for {n}", { n: d.rider.name }) : d.id === "demo" ? "Example finding report" : "Finding report";
   const q = d.quality?.grade;
   const qBadge = q ? h("span", { class: `badge ${q === "good" ? "badge-ok" : q === "fair" ? "badge-watch" : "badge-fix"}` },
     icon(q === "good" ? "circle-check" : "triangle-alert"), t({ good: "Good capture", fair: "Fair capture", poor: "Poor capture" }[q] || q)) : null;
   $("#fit-meta").replaceChildren(
     h("span", {}, dateFmt(d.created)),
-    h("span", { "aria-hidden": "true" }, "·"),
     h("span", {}, d.mode === "image" ? "Photo" : t("{n} s video", { n: num0(d.quality?.duration_s) })),
     d.rider?.bike ? h("span", {}, d.rider.bike) : "",
     qBadge || "",
@@ -573,14 +605,12 @@ function renderFrontal(d) {
 
 function renderSide(d) {
   if (d.mode === "frontal") return renderFrontal(d);
-  // Score: a summary of the findings, not the headline of the report
-  const [title] = scoreVerdict(d.score);
-  const statuses = Object.values(d.statuses || {}).filter((s) => s !== "na");
-  const inRange = statuses.filter((s) => s === "ok").length;
+  // Score: secondary to the findings; the words come from the finding report's verdict
+  const sm = d.befund?.summary;
   $("#score-card").replaceChildren(
     h("span", { class: "score-num" }, d.score ?? "–", h("small", {}, "/100")),
-    h("span", { class: "score-words" }, h("strong", {}, title),
-      h("span", {}, t("{a} of {b} angles in range for {p}", { a: inRange, b: statuses.length, p: app.config.profiles[d.profile]?.short || d.profile_name }))));
+    h("span", { class: "score-words" }, h("strong", {}, sm ? sm.text : scoreVerdict(d.score)[0]),
+      sm ? h("span", {}, t("{a} clearly in range, {u} at a limit, {o} outside", { a: sm.sure_in, u: sm.uncertain, o: sm.sure_out })) : ""));
 
   // Plan
   const recs = d.recommendations || [];

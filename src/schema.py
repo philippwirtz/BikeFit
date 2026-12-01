@@ -97,8 +97,19 @@ class Reference(_Open):
     level_label: str
 
 
+class Summary(_Open):
+    verdict: Literal['ok', 'retest', 'adjust', 'unknown', 'none']
+    text: str
+    total: int
+    sure_in: int
+    sure_out: int
+    uncertain: int
+    unknown: int
+
+
 class Befund(_Open):
     question: dict
+    summary: Optional[Summary] = None
     method: dict
     findings: List[Finding]
     assessment: List[str]

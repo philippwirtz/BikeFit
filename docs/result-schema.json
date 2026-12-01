@@ -8,6 +8,17 @@
           "title": "Question",
           "type": "object"
         },
+        "summary": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Summary"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "method": {
           "additionalProperties": true,
           "title": "Method",
@@ -628,6 +639,57 @@
         "title"
       ],
       "title": "Snapshot",
+      "type": "object"
+    },
+    "Summary": {
+      "additionalProperties": true,
+      "properties": {
+        "verdict": {
+          "enum": [
+            "ok",
+            "retest",
+            "adjust",
+            "unknown",
+            "none"
+          ],
+          "title": "Verdict",
+          "type": "string"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        },
+        "total": {
+          "title": "Total",
+          "type": "integer"
+        },
+        "sure_in": {
+          "title": "Sure In",
+          "type": "integer"
+        },
+        "sure_out": {
+          "title": "Sure Out",
+          "type": "integer"
+        },
+        "uncertain": {
+          "title": "Uncertain",
+          "type": "integer"
+        },
+        "unknown": {
+          "title": "Unknown",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "verdict",
+        "text",
+        "total",
+        "sure_in",
+        "sure_out",
+        "uncertain",
+        "unknown"
+      ],
+      "title": "Summary",
       "type": "object"
     }
   },
