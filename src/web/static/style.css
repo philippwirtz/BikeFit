@@ -49,12 +49,12 @@
   --wdth-readout: 70%;
 
   /* Radius */
-  /* Lab instruments, not app cards: small radii that grow with the size of the surface */
-  --r-xs: 2px;
-  --r-sm: 3px;
-  --r-md: 4px;
-  --r-lg: 6px;
-  --r-xl: 8px;
+  /* Radii grow with the size of the surface: controls 8px, panels 12px, large media 16px */
+  --r-xs: 5px;
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 14px;
+  --r-xl: 16px;
   --r-full: 999px;
 
   /* Spacing (4px base) */
