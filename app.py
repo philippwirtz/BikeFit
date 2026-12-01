@@ -11,6 +11,8 @@ import time
 import webbrowser
 import uvicorn
 
+from src import config
+
 
 def open_when_ready(url, host, port, timeout=60):
     """Open the browser once the server accepts connections; loading the pose libraries takes a few seconds."""
@@ -30,14 +32,17 @@ def open_when_ready(url, host, port, timeout=60):
 
 def main():
     parser = argparse.ArgumentParser(description="BikeFit: open-source video bike fitting")
-    parser.add_argument("--host", default="127.0.0.1", help="Host interface (default: 127.0.0.1)")
-    parser.add_argument("--port", type=int, default=8501, help="Port to bind (default: 8501)")
+    parser.add_argument("--host", default=config.host(), help="Host interface (default: BIKEFIT_HOST or 127.0.0.1)")
+    parser.add_argument("--port", type=int, default=config.port(), help="Port to bind (default: BIKEFIT_PORT or 8501)")
     parser.add_argument("--no-browser", action="store_true", help="Do not automatically open the browser")
     parser.add_argument("--reload", action="store_true", help="Enable live auto-reload for development")
     args = parser.parse_args()
 
     url = f"http://{args.host}:{args.port}"
-    print(f"\n  BikeFit 2.0 is running at {url}")
+    print(f"\n  BikeFit 4.0 is running at {url}")
+    print(f"  Data: {config.data_dir()}")
+    if config.credentials():
+        print("  Access protection is on (BIKEFIT_PASSWORD).")
     print("  Press Ctrl+C to stop.\n")
 
     if not args.no_browser:

@@ -15,11 +15,11 @@ import os
 import uuid
 from datetime import date
 
-from src import validation
+from src import config, validation
 from src.i18n import t
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
-SETUPS_DIR = os.path.join(ROOT, 'output', 'setups')
+SETUPS_DIR = os.path.join(config.data_dir(), 'setups')
 
 # field: (low, high, unit, English label); values outside the limits are rejected
 FIELDS = {

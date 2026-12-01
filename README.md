@@ -133,7 +133,9 @@ Start options, added after the command in step 4 (`.\BikeFit.bat` in a terminal 
 
 - `--port 8600` uses another port.
 - `--no-browser` doesn't open the browser.
-- `--host 0.0.0.0` lets other devices in your network open BikeFit at `http://<this computer's IP address>:8501`. On this computer, keep using http://127.0.0.1:8501. BikeFit has no password, so everyone on that network can then see your saved fits.
+- `--host 0.0.0.0` lets other devices in your network open BikeFit at `http://<this computer's IP address>:8501`. On this computer, keep using http://127.0.0.1:8501. Without a password, everyone on that network can then see your saved fits; set `BIKEFIT_PASSWORD` to require a login.
+
+The same settings work as environment variables (`BIKEFIT_HOST`, `BIKEFIT_PORT`, `BIKEFIT_DATA_DIR`, `BIKEFIT_PASSWORD`). To run BikeFit permanently on a mini PC or Raspberry Pi, with Docker, a login and HTTPS for recording with the phone camera, see [docs/HOMESERVER.md](docs/HOMESERVER.md).
 
 The other commands in this README start with `python`. Either replace it with `.venv\Scripts\python` (macOS and Linux: `.venv/bin/python`), or activate the environment once per terminal with `.venv\Scripts\Activate.ps1` (macOS and Linux: `source .venv/bin/activate`). If PowerShell refuses to run that script, run `Set-ExecutionPolicy -Scope Process RemoteSigned` first.
 
@@ -407,7 +409,9 @@ python -m pytest -q               # run the test suite
 
 ```
 app.py                      Launches the studio (FastAPI + Uvicorn)
+Dockerfile, docker-compose.yml  Home-server image (see docs/HOMESERVER.md)
 src/
+  config.py                 Settings from BIKEFIT_* environment variables
   kinematics.py             Leg tracking, crank angle, Fourier models, bootstrap CIs
   posture.py                Back contour from the silhouette, roundness, posture checks
   frontal.py                Front/rear view: knee tracking, pelvic rock, symmetry (beta)
@@ -438,7 +442,7 @@ docs/RESEARCH.md            Sources for every target range, filter comparison
 tests/                      Unit tests for the maths, scoring and reports
 ```
 
-Saved fits live in `output/sessions/` (git-ignored).
+Saved fits live in `output/sessions/` (git-ignored), or under `BIKEFIT_DATA_DIR` when that is set.
 
 ## Ultralytics YOLO pose engine (optional)
 

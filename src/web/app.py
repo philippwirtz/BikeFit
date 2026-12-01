@@ -5,6 +5,8 @@ Analysis runs as a background job so the UI can show real progress. Every
 finished analysis is saved as a *session* under output/sessions/<id>/ so riders
 can reopen past fits and compare them.
 """
+import base64
+import hmac
 import json
 import os
 import shutil
@@ -25,14 +27,14 @@ from pydantic import BaseModel
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..')))
 from src import coach, engine, fitcalc, fit_profiles as fp, pose_backends as pb, report, video_export  # noqa: E402
 from src.i18n import norm as norm_lang, t  # noqa: E402
-from src import history, schema, setups, training, validation  # noqa: E402
+from src import config, history, schema, setups, training, validation  # noqa: E402
 
-VERSION = "3.0.0"
+VERSION = "4.0.0"
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 STATIC_DIR = os.path.join(os.path.dirname(__file__), 'static')
 SAMPLES_DIR = os.path.join(ROOT, 'assets', 'examples')
 DEMO_DIR = os.path.join(ROOT, 'assets', 'demo')
-SESSIONS_DIR = os.path.join(ROOT, 'output', 'sessions')
+SESSIONS_DIR = os.path.join(config.data_dir(), 'sessions')
 DEMO_ID = 'demo'
 
 VIDEO_EXT = ('.mp4', '.mov', '.m4v', '.webm', '.avi', '.mkv')
@@ -44,6 +46,33 @@ MEDIA_TYPES = {'.mp4': 'video/mp4', '.m4v': 'video/mp4', '.mov': 'video/quicktim
 app = FastAPI(title="BikeFit Studio", version=VERSION)
 os.makedirs(SESSIONS_DIR, exist_ok=True)
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+
+OPEN_PATHS = ('/api/health',)
+
+
+@app.middleware("http")
+async def access_guard(request, call_next):
+    """HTTP Basic auth when BIKEFIT_PASSWORD is set; the health check stays open for Docker."""
+    creds = config.credentials()
+    if creds and request.url.path not in OPEN_PATHS:
+        header = request.headers.get('authorization', '')
+        ok = False
+        if header.lower().startswith('basic '):
+            try:
+                user, _, password = base64.b64decode(header[6:]).decode('utf-8').partition(':')
+                ok = (hmac.compare_digest(user.encode(), creds[0].encode())
+                      & hmac.compare_digest(password.encode(), creds[1].encode()))
+            except (ValueError, UnicodeDecodeError):
+                ok = False
+        if not ok:
+            return Response(status_code=401, headers={'WWW-Authenticate': 'Basic realm="BikeFit"'})
+    return await call_next(request)
+
+
+@app.get("/api/health")
+def health():
+    """Liveness for Docker and uptime monitors; reveals nothing about stored fits."""
+    return {'status': 'ok', 'version': VERSION}
 
 
 # --------------------------------------------------------------------------- #
