@@ -34,7 +34,7 @@ BikeFit is an independent open-source project and is not affiliated with MyVeloF
 - **Evidence for every target range.** Each range is tagged *published study*, *practitioner reference* or *estimate*, with numbered sources in the report. Ranges adapted from the studied road position count as practitioner references, and the city profile and knee bend at the top are marked as estimates.
 - **A finding report instead of a score.** The report runs as a protocol in five parts: question, measurement, findings, adjustment, follow-up. A short finding under the title names the readings that need attention. The fit score is still there, but the verdict comes from the findings. The PDF follows the same structure, with numbered references.
 - **Findings as a forest plot.** All readings on one axis (degrees from the middle of each target range): target band, 95 % interval and reading, coloured by certainty.
-- **History per rider and bike.** Every reading over time, with its interval and re-tests marked. Tick fits filmed without changes to run a **repeatability study** in the app (SEM, MDC95); saved, it widens the uncertainty intervals and tells real changes from noise in every comparison.
+- **History per rider and bike.** Every reading over time, with its interval and re-tests marked. Tick fits filmed without changes to run a **repeatability study** in the app (SEM, MDC95); saved, it widens that rider's uncertainty intervals and tells real changes from noise in their comparisons. Other riders are not affected, and the app needs no study to run.
 - **Lab-style signal processing.** Keypoint tracks are smoothed with a zero-phase Butterworth filter whose cutoff comes from Winter's residual analysis, never below what four harmonics of your cadence need.
 - **A new studio design.** Own layout and type (Archivo), the protocol bar from the first question to the follow-up, a segmented progress bar sized by how long each analysis stage takes, and a time-stamped log while the video is analysed.
 
@@ -270,7 +270,7 @@ Each angle is graded **In range**, **Close** (within 3°) or **Adjust**. The fit
 
 Implemented in [`src/evidence.py`](src/evidence.py) and [`src/befund.py`](src/befund.py).
 
-- **Uncertainty interval.** The 95 % interval of a reading is its stroke-bootstrap CI (step 7). When a repeatability study exists, it is widened to $\pm 1.96\,\text{SEM}$ wherever that is larger, so re-filming scatter is included.
+- **Uncertainty interval.** The 95 % interval of a reading is its stroke-bootstrap CI (step 7). When a repeatability study exists for the rider (or across riders), it is widened to $\pm 1.96\,\text{SEM}$ wherever that is larger, so re-filming scatter is included. No study is needed, and no reading is ever corrected automatically.
 - **Certainty.** The whole interval is compared with the target range: entirely inside is *clearly in range*, entirely outside is *clearly outside*, and an interval that straddles a limit is *within measurement uncertainty of a limit*. A single photo has no stroke model and therefore no certainty.
 - **Evidence level.** Each target range carries the strongest source behind it: *published study*, *practitioner reference* or *estimate*. Study ranges describe the endurance road position, so a profile whose range differs from it is capped at *practitioner reference*. Sources are numbered in the report and listed in [docs/RESEARCH.md](docs/RESEARCH.md).
 - **Verdict.** *Adjust* when a reading is clearly outside, *film again* when one is at a limit, *all clearly in range* otherwise.
@@ -351,10 +351,10 @@ In the video step of a new measurement, set **Camera view** to Front or Rear and
 ## History, comparing and re-testing
 
 - **History.** *My measurements* is grouped by rider and bike; each rider links to a history view with every reading over time (95 % interval, target band of the newest measurement, re-tests marked).
-- **Repeatability study in the app.** Film three clips without changing anything on the bike (set the camera up again in between), tick them in the history and choose *Evaluate repeatability*. You get SEM and MDC95 per reading; *Use for all comparisons* saves them to `assets/validation.json`.
+- **Repeatability study in the app.** Film three clips without changing anything on the bike (set the camera up again in between), tick them in the history and choose *Evaluate repeatability*. You get SEM and MDC95 per reading; *Use for this rider's measurements* saves them to `output/studies/<name>.json`, so they apply to that rider's fits only. Without a study, each fit's own 95 % interval is used and no correction is applied. A step-by-step guide for checking BikeFit on yourself is in [docs/VALIDATION.md](docs/VALIDATION.md#single-rider-check).
 
 - **Adjustment round.** Under the plan, *Done: record again* opens the video step as a re-test of this fit, with that fit's rider details (the saddle height is left empty; go back to the question step to enter the new one, or add it later in the report under *Add body and bike details*). The new fit shows a *Before and after* card against its parent.
-- **Real change or noise?** Every compared angle is marked *Real* when the difference is larger than both fits' 95 % ranges combined, $\sqrt{h_a^2 + h_b^2}$, or larger than a validated smallest detectable change (MDC95) if `assets/validation.json` exists.
+- **Real change or noise?** Every compared angle is marked *Real* when the difference is larger than both fits' 95 % ranges combined, $\sqrt{h_a^2 + h_b^2}$, or larger than the rider's own MDC95 (from their repeatability study) or the method-wide one in `assets/validation.json`.
 - **Left vs right.** Two side-view fits filmed from opposite sides are read as a left/right comparison (knee extension and knee-over-pedal differences, with hints on cleats and leg length).
 - **Side by side.** Both clips are held at the same crank angle (one revolution from the middle of each clip), with the two skeletons overlaid in millimetres at the bottom bracket when both fits have a scale.
 
@@ -369,7 +369,7 @@ python scripts/repeatability.py --rider anna <fit-id> <fit-id> <fit-id> --rider 
 python scripts/bland_altman.py measurements.csv --plot output/validation
 ```
 
-`repeatability.py` reports SEM, MDC95 = 1.96·√2·SEM (Weir 2005) and, with two or more riders, ICC(2,1) (Shrout & Fleiss 1979). `--write` saves the result to `assets/validation.json`, which widens the uncertainty intervals and drives the compare view (the history view writes the same file for a single rider). `bland_altman.py` reports bias with its 95 % CI, limits of agreement with approximate CIs (Bland & Altman 1986, 1999) and the proportional-bias slope; with a `rider` column and several conditions per rider it uses the method for repeated measurements (Bland & Altman 2007).
+`repeatability.py` reports SEM, MDC95 = 1.96·√2·SEM (Weir 2005) and, with two or more riders, ICC(2,1) (Shrout & Fleiss 1979). `--write` saves the result to `assets/validation.json`, which applies to every rider (the history view stores single-rider studies separately, in `output/studies/`). `bland_altman.py` reports bias with its 95 % CI, limits of agreement with approximate CIs (Bland & Altman 1986, 1999) and the proportional-bias slope; with a `rider` column and several conditions per rider it uses the method for repeated measurements (Bland & Altman 2007).
 
 ```bash
 # Compare track smoothing methods on the same keypoints (example clips by default):

@@ -9,10 +9,14 @@ const half = (d, k) => {
   return ci ? (ci[1] - ci[0]) / 2 : null;
 };
 
+const riderKey = (d) => (d.rider?.name || "").trim().replace(/\s+/g, " ").toLowerCase();
+/** The repeatability study that applies to a pair: the rider's own (same rider only) or the method-wide one. */
+const studyFor = (a, b) => (a.study?.scope === "method" ? a.study : riderKey(a) === riderKey(b) ? a.study || b.study : null);
+
 /** Is a change bigger than measurement noise? Validated MDC first, else both fits' 95% CIs. */
 export function noiseCheck(config, a, b, k) {
   const delta = a.metrics[k] - b.metrics[k];
-  const mdc = config.validation?.metrics?.[k]?.mdc95;
+  const mdc = studyFor(a, b)?.metrics?.[k]?.mdc95;
   if (mdc) return { real: Math.abs(delta) > mdc, limit: mdc, source: "mdc" };
   const ha = half(a, k), hb = half(b, k);
   if (ha == null || hb == null) return { real: null, limit: null };
@@ -57,7 +61,7 @@ export function compareTable(config, d, other) {
   }
   const scoreRow = lr ? null : h("tr", {}, h("th", { scope: "row" }, t("Fit score")), h("td", {}, other.score ?? "–"), h("td", {}, d.score ?? "–"),
     h("td", {}, d.score != null && other.score != null ? `${d.score - other.score > 0 ? "+" : ""}${d.score - other.score}` : "–"), h("td", {}));
-  const usedMdc = Object.keys(config.metrics).some((k) => config.validation?.metrics?.[k]?.mdc95);
+  const usedMdc = Object.keys(config.metrics).some((k) => studyFor(d, other)?.metrics?.[k]?.mdc95);
   return h("div", {},
     h("table", { class: "data-table compare-table" },
       h("thead", {}, h("tr", {}, h("th", { scope: "col" }, t("Angle")), h("th", { scope: "col" }, colA), h("th", { scope: "col" }, colB),

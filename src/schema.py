@@ -136,6 +136,7 @@ class FitResult(_Open):
     metric_detail: Dict[str, MetricDetail] = Field(default_factory=dict)
     rider: Rider = Field(default_factory=Rider)
     befund: Optional[Befund] = None
+    study: Optional[dict] = None
     parent: Optional[dict] = None
 
 

@@ -819,6 +819,19 @@
       ],
       "default": null
     },
+    "study": {
+      "anyOf": [
+        {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Study"
+    },
     "parent": {
       "anyOf": [
         {

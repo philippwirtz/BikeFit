@@ -74,7 +74,7 @@ def test_scored_fit_carries_a_finding_report_with_numbered_references():
 
 def test_validation_study_changes_uncertainty_and_follow_up(monkeypatch):
     study = {'metrics': {k: {'sem': 3.0, 'mdc95': 8.3} for k in ('knee_ext', 'elbow')}}
-    monkeypatch.setattr(engine.validation, 'load', lambda: study)
+    monkeypatch.setattr(engine.validation, 'load_for', lambda name: dict(study, scope='rider'))
     b = engine.score_result(_demo(), 'road_endurance')['befund']
     knee = next(f for f in b['findings'] if f['key'] == 'knee_ext')
     assert knee['u'] == pytest.approx(1.96 * 3.0)
@@ -101,8 +101,10 @@ def test_every_lab_text_has_a_german_translation(monkeypatch):
     engine.score_result(res, 'tri_tt', lang='de')
     engine.score_result(_demo(), 'city', lang='de')
     with pytest.MonkeyPatch.context() as m:
-        m.setattr(engine.validation, 'load', lambda: {'metrics': {'knee_ext': {'sem': 3.0, 'mdc95': 8.3}}})
-        engine.score_result(_demo(), 'road_endurance', lang='de')
+        for scope in ('rider', 'method'):
+            m.setattr(engine.validation, 'load_for',
+                      lambda name, s=scope: {'scope': s, 'metrics': {'knee_ext': {'sem': 3.0, 'mdc95': 8.3}}})
+            engine.score_result(_demo(), 'road_endurance', lang='de')
     texts = set(seen) | {r['short'] for r in evidence.REFERENCES.values()} | set(evidence.LEVEL_LABEL.values()) \
         | set(evidence.CERTAINTY_LABEL.values())
     missing = sorted(x for x in texts if x not in DE)
@@ -126,3 +128,22 @@ def test_summary_verdict_follows_certainty_not_score():
     for f in findings:
         f['certainty'] = 'unknown'
     assert befund._summary(findings, 'de')['text'] == "Einzelfoto: Messwerte ohne Messunsicherheit"
+
+
+def test_without_any_study_the_fit_uses_its_own_interval_and_no_correction(monkeypatch):
+    monkeypatch.setattr(engine.validation, 'load_for', lambda name: None)
+    raw = _demo()
+    res = engine.score_result(json.loads(json.dumps(raw)), 'road_endurance')
+    assert res['study'] is None
+    knee = next(f for f in res['befund']['findings'] if f['key'] == 'knee_ext')
+    assert knee['value'] == raw['metrics']['knee_ext']  # no offset applied
+    assert knee['interval'][0] <= raw['metric_detail']['knee_ext']['ci'][0] + 1e-9
+
+
+def test_legacy_single_rider_file_is_not_a_method_study(tmp_path, monkeypatch):
+    from src import validation
+    path = tmp_path / 'validation.json'
+    path.write_text(json.dumps({'source': 'app', 'metrics': {'knee_ext': {'sem': 2, 'mdc95': 5.5}}}), encoding='utf-8')
+    assert validation.load(str(path)) is None
+    path.write_text(json.dumps({'metrics': {'knee_ext': {'sem': 2, 'mdc95': 5.5}}}), encoding='utf-8')
+    assert validation.load(str(path))['scope'] == 'method'

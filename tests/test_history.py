@@ -22,7 +22,7 @@ def _fit(root, sid, created, rider, bike, knee, mode='video', backend='mediapipe
 
 @pytest.fixture
 def sessions(tmp_path, monkeypatch):
-    monkeypatch.setattr(validation, 'load', lambda path=None: None)
+    monkeypatch.setattr(validation, 'load_for', lambda name, root=None: None)
     root = tmp_path / 'sessions'
     root.mkdir()
     _fit(root, 'a1', '2026-10-01T10:00:00+00:00', 'Anna', 'Tri', 146.0)
@@ -69,14 +69,19 @@ def test_study_reports_sem_and_mdc_and_flags_mixed_sets(sessions):
     assert 'few_repeats' in history.study(tri[:2])['warnings']
 
 
-def test_saved_study_is_what_the_app_reads_back(sessions, tmp_path):
+def test_saved_study_belongs_to_its_rider_only(sessions, tmp_path, monkeypatch):
+    monkeypatch.undo()
+    monkeypatch.setattr(validation, 'VALIDATION_PATH', str(tmp_path / 'none.json'))
     entries = history.load_all(str(sessions))
     tri = history.timeline(entries, 'anna', 'tri')
-    path = tmp_path / 'assets' / 'validation.json'
-    history.save_study(history.study(tri), tri, path=str(path))
-    back = json.loads(path.read_text(encoding='utf-8'))
-    assert back['source'] == 'app' and back['fits'] == ['a1', 'a2', 'a3']
+    root = tmp_path / 'studies'
+    history.save_study(history.study(tri), tri, root=str(root))
+    back = validation.load_rider('ANNA ', root=str(root))
+    assert back['scope'] == 'rider' and back['fits'] == ['a1', 'a2', 'a3']
     assert back['metrics']['knee_ext']['mdc95'] > 0
+    assert validation.load_for('Ben', root=str(root)) is None  # nobody else gets Anna's noise
+    with pytest.raises(ValueError):
+        history.save_study(history.study(entries[:2]), entries[:2], root=str(root))
 
 
 def test_history_api(sessions, tmp_path, monkeypatch):
@@ -86,6 +91,8 @@ def test_history_api(sessions, tmp_path, monkeypatch):
     saved = {}
     monkeypatch.setattr(history, 'save_study', lambda result, fits: saved.setdefault('ids', [f['id'] for f in fits]))
     c = TestClient(web.app)
+    two_riders = c.post('/api/repeatability', json={'ids': ['a1', 'b1'], 'save': True})
+    assert two_riders.status_code == 400 and 'ids' not in saved
     rs = c.get('/api/riders').json()['riders']
     assert rs[0]['name'] == 'Anna'
     fits = c.get('/api/history', params={'rider': 'ANNA', 'bike': 'tri'}).json()['fits']

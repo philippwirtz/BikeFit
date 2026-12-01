@@ -683,4 +683,8 @@ export const DE = {
   "Evaluate measurement": "Messung auswerten",
   "Camera is set up": "Kamera steht",
   "BikeFit is open source. Angles come from a 2D video estimate and are not a medical diagnosis.": "BikeFit ist Open Source. Die Winkel stammen aus einer 2D-Videoschätzung und sind keine medizinische Diagnose.",
+  // Studies per rider
+  "Use for this rider's measurements": "Für die Messungen dieses Fahrers verwenden",
+  "Saved for this rider. Their uncertainty and comparisons now include the re-filming scatter.": "Für diesen Fahrer gespeichert. Messunsicherheit und Vergleiche berücksichtigen jetzt die Streuung beim erneuten Filmen.",
+  "A study belongs to one rider. Choose fits of one rider only.": "Eine Studie gehört zu einem Fahrer. Wähle nur Messungen eines Fahrers.",
 };

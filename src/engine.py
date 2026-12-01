@@ -254,7 +254,11 @@ def score_result(res, profile_key, flexibility='average', pains=(), lang='en'):
         recs.sort(key=lambda r: r['priority'])
     res['recommendations'] = recs
     res['posture_check'] = posture.posture_checks(res, lang)
-    res['befund'] = befund.build(res, validation.load(), lang, (CADENCE_LOW, CADENCE_HIGH))
+    study = validation.load_for((res.get('rider') or {}).get('name'))
+    res['study'] = {'scope': study['scope'], 'metrics': {k: {'sem': m.get('sem'), 'mdc95': m.get('mdc95')}
+                                                          for k, m in (study.get('metrics') or {}).items()}} \
+        if study else None
+    res['befund'] = befund.build(res, study, lang, (CADENCE_LOW, CADENCE_HIGH))
     return res
 
 

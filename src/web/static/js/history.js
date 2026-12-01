@@ -55,18 +55,18 @@ function trend(key, meta, fits, mdc) {
     g, change || "");
 }
 
-function studyResult(box, res, config, ids) {
+function studyResult(box, res, config, ids, onSaved) {
   const rows = Object.entries(res.metrics).map(([k, m]) => h("tr", {},
     h("th", { scope: "row" }, config.metrics[k]?.short || k),
     h("td", {}, `±${fix(m.sem)}°`), h("td", {}, `${fix(m.mdc95)}°`), h("td", {}, String(m.repeats))));
-  const saveBtn = h("button", { class: "btn btn-primary btn-sm", type: "button" }, "Use for all comparisons");
+  const saveBtn = h("button", { class: "btn btn-primary btn-sm", type: "button" }, "Use for this rider's measurements");
   saveBtn.addEventListener("click", async () => {
     saveBtn.disabled = true;
     try {
       await api("/api/repeatability", { method: "POST", body: JSON.stringify({ ids, save: true }) });
-      config.validation = await api("/api/config").then((c) => c.validation);
-      toast(t("Saved. Uncertainty and comparisons now include your re-filming scatter."), { tone: "success" });
+      toast(t("Saved for this rider. Their uncertainty and comparisons now include the re-filming scatter."), { tone: "success" });
       saveBtn.textContent = t("Saved");
+      onSaved?.();
     } catch (err) {
       saveBtn.disabled = false;
       toast(err.message, { tone: "error" });
@@ -124,7 +124,7 @@ export async function showHistory(config, params) {
     const ids = [...chosen];
     try {
       const res = await api("/api/repeatability", { method: "POST", body: JSON.stringify({ ids }) });
-      studyResult(result, res, config, ids);
+      studyResult(result, res, config, ids, () => showHistory(config, params));
     } catch (err) {
       result.replaceChildren(h("p", { class: "study-warning" }, err.message));
     } finally {

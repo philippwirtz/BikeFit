@@ -498,7 +498,7 @@ def get_riders():
 def get_history(rider: str = '', bike: Optional[str] = None):
     fits = history.timeline(history.load_all(SESSIONS_DIR), history.key(rider),
                             None if bike is None else history.key(bike))
-    return {'fits': fits, 'validation': validation.load()}
+    return {'fits': fits, 'validation': validation.load_for(rider)}
 
 
 class StudyRequest(BaseModel):
@@ -519,6 +519,8 @@ def repeatability_study(req: StudyRequest):
         raise HTTPException(400, "Choose at least two fits of the same rider filmed without changes.")
     saved = None
     if req.save:
+        if 'several_riders' in result['warnings']:
+            raise HTTPException(400, "A study belongs to one rider. Choose fits of one rider only.")
         saved = history.save_study(result, fits)
     return dict(result, saved=bool(saved))
 

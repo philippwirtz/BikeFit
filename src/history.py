@@ -8,8 +8,9 @@ when the fit was started.
 
 A repeatability study is a set of fits of the same rider on the same bike, filmed without
 changing anything in between. Their scatter is the measurement noise (SEM); MDC95 is the
-smallest change between two fits that is unlikely to be noise. Saved studies go to
-assets/validation.json, which widens the uncertainty intervals and drives the compare view.
+smallest change between two fits that is unlikely to be noise. A saved study belongs to that rider
+(output/studies/<rider>.json): it widens the uncertainty intervals of their fits and drives their
+comparisons, and leaves every other rider untouched.
 """
 import json
 import os
@@ -28,7 +29,7 @@ def _entry(data):
     """The fields of one stored fit that the history needs."""
     rider = data.get('rider') or {}
     detail = data.get('metric_detail') or {}
-    vmetrics = (validation.load() or {}).get('metrics') or {}
+    vmetrics = (validation.load_for(rider.get('name')) or {}).get('metrics') or {}
     intervals = {}
     for k, v in (data.get('metrics') or {}).items():
         iv = evidence.interval(v, detail.get(k), (vmetrics.get(k) or {}).get('sem'))
@@ -114,11 +115,17 @@ def study(fits):
     return {'metrics': metrics, 'warnings': warnings}
 
 
-def save_study(result, fits, path=validation.VALIDATION_PATH):
-    """Write a study to assets/validation.json, the file the app reads for SEM and MDC95."""
+def save_study(result, fits, root=None):
+    """Write a one-rider study to output/studies/<rider>.json; it then applies to that rider's fits."""
+    riders = {f['rider_key'] for f in fits}
+    if len(riders) != 1:
+        raise ValueError('A study belongs to one rider.')
+    path = validation.study_path(fits[0]['rider'], root)
     out = {
         'created': datetime.now(timezone.utc).isoformat(timespec='seconds'),
         'source': 'app',
+        'rider': fits[0]['rider'],
+        'bikes': sorted({f['bike'] for f in fits if f.get('bike')}),
         'engines': sorted({f['backend'] for f in fits if f.get('backend')}),
         'fits': [f['id'] for f in fits],
         'metrics': result['metrics'],
