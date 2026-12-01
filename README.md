@@ -8,7 +8,7 @@
 ![RTMPose](https://img.shields.io/badge/RTMPose-Halpe--26-purple)
 [![Ultralytics YOLO Pose](https://img.shields.io/badge/Ultralytics-YOLO%20Pose-111F68)](https://github.com/ultralytics/ultralytics)
 
-**BikeFit** is a studio-grade bike fit from a short phone video: no fitter, no appointment, no subscription. It tracks your joints, models every pedal stroke and reads the shape of your back, then turns it into measured angles with confidence ranges and a ranked plan of what to change: saddle, reach and bars. Everything runs privately on your own computer, with no account and no cloud service.
+**BikeFit** measures your riding position from a short phone video, the way a lab would: every joint angle over all pedal strokes, with a 95 % interval, a verdict on whether it is clearly inside or outside its target range, and the source that range rests on. The result is a finding report (question, measurement, findings, adjustment, follow-up) with a ranked plan of what to change: saddle, reach and bars. Everything runs privately on your own computer, with no account and no cloud service.
 
 ![BikeFit home page](assets/screenshots/home.png)
 
@@ -20,26 +20,35 @@ BikeFit does that with plain computer vision on your own computer, for free. Use
 
 BikeFit is an independent open-source project and is not affiliated with MyVeloFit or any bike-fitting company.
 
-| Guided onboarding | Fit report |
+| New measurement | Finding report |
 | :---: | :---: |
-| ![Onboarding wizard](assets/screenshots/onboarding.png) | ![Fit report](assets/screenshots/report.png) |
+| ![New-measurement wizard](assets/screenshots/onboarding.png) | ![Finding report with short finding](assets/screenshots/report.png) |
+
+![Findings as a forest plot](assets/screenshots/findings.png)
 
 ## What you get
 
-- **New in 3.0: back roundness and posture correctness.** BikeFit traces your back from hips to shoulders in every frame and tells you whether you ride with a neutral or rounded back, stroke by stroke. A posture checklist combines back shape with torso, shoulder, elbow and pelvis stability, so you can ride longer and more comfortably. See [Back & posture](#back--posture).
+### New in 4.0: the measurement lab
 
+- **Certainty for every reading.** Each angle is compared with its target range as a whole 95 % interval, not as a single number: *clearly in range*, *clearly outside*, or *within measurement uncertainty of a limit* (film again before changing anything). See [Measurement lab](#measurement-lab-certainty-and-evidence).
+- **Evidence for every target range.** Each range is tagged *published study*, *practitioner reference* or *estimate*, with numbered sources in the report. Ranges adapted from the studied road position count as practitioner references, and the city profile and knee bend at the top are marked as estimates.
+- **A finding report instead of a score.** The report runs as a protocol in five parts: question, measurement, findings, adjustment, follow-up. A short finding under the title names the readings that need attention. The fit score is still there, but the verdict comes from the findings. The PDF follows the same structure, with numbered references.
+- **Findings as a forest plot.** All readings on one axis (degrees from the middle of each target range): target band, 95 % interval and reading, coloured by certainty.
+- **History per rider and bike.** Every reading over time, with its interval and re-tests marked. Tick fits filmed without changes to run a **repeatability study** in the app (SEM, MDC95); saved, it widens the uncertainty intervals and tells real changes from noise in every comparison.
+- **Lab-style signal processing.** Keypoint tracks are smoothed with a zero-phase Butterworth filter whose cutoff comes from Winter's residual analysis, never below what four harmonics of your cadence need.
+- **A new studio design.** Own layout and type (Archivo), the protocol bar from the first question to the follow-up, a segmented progress bar sized by how long each analysis stage takes, and a time-stamped log while the video is analysed.
+
+### Also included
+
+- **Back roundness and posture correctness.** BikeFit traces your back from hips to shoulders in every frame and tells you whether you ride with a neutral or rounded back, stroke by stroke. See [Back & posture](#back--posture).
 - **Front and rear view (beta).** Film from in front of or behind the bike to check knee tracking, pelvic rock and left/right difference. These are hints only, with no score, and haven't been tried on real front or rear footage yet. See [Front and rear view](#front-and-rear-view-beta).
 - **Frame-size check and KOPS.** The 3 o'clock frame shows where your knee sits over the pedal axle, and the plan says when the bike may be too long or too short, but only when two readings agree.
-- **Traffic-light key frames.** Joint angles on the bottom and top of stroke frames are coloured green, amber or red.
-
-- **Simple rider form.** Type your name and height, tap your riding style, flexibility, discomfort and crank length, then choose a camera setup: either an upload or an in-browser recording with a **live framing check** that confirms you're side-on, in frame and pedalling. It all runs offline, with no AI service.
-- **Measured angles with confidence.** Knee extension and bend, hip, torso, shoulder and elbow, each reported with a 95% range.
-- **A ranked adjustment plan.** Saddle height is given in millimetres when your height is known. A **saddle-height simulator** lets you preview the effect of each change.
-- **Interactive report.** Your video plays with the skeleton, joint angles, crank, a tracked pedal box and your back contour (green, amber or red by roundness) drawn on top. The pedal-stroke chart and the posture charts are synced to playback.
-- **Back & posture charts.** Hip and shoulder vertical displacement, a back roundness map, the average back shape of every pedal stroke, and stroke timing (average, fastest, slowest). Click a chart to jump the video there. All of it is in the PDF too.
-- **Analysis video export.** One click on **Export video** renders a side-by-side MP4: your ride with skeleton, back contour and pedal box, next to a live panel that fills in as you pedal (displacement, roundness map, back shape per stroke, stroke timing and a per-stroke back verdict). Ready to share or send to a coach.
-- **History and comparison.** Every fit is saved, so you can compare before and after each adjustment. Export any fit as a PDF.
-- **Polished, accessible UI.** Light and dark themes, [Phosphor](https://phosphoricons.com) icons (the free icon set built into Framer), an animated logo for loading states, keyboard shortcuts, and a layout that works down to phone width.
+- **Simple question step.** Type your name, bike and height, tap your riding style, flexibility, discomfort and crank length, then either upload a video or record in the browser with a **live framing check** that confirms you're side-on, in frame and pedalling.
+- **A ranked adjustment plan** with saddle height in millimetres when a scale is known, and a **what-if simulator** for saddle, setback, crank, stem and bars.
+- **Interactive measurement.** Your video plays with the skeleton, joint angles, crank, a tracked pedal box and your back contour drawn on top. The pedal-stroke chart and the posture charts are synced to playback.
+- **Analysis video export.** A side-by-side MP4 of your ride and a live posture panel, ready to share with a coach.
+- **Comparison.** Before and after each adjustment, left vs right, and side by side at the same crank angle. Export any measurement as a PDF finding report.
+- **Accessible UI.** Light and dark themes, [Phosphor](https://phosphoricons.com) icons, keyboard shortcuts, and a layout that works down to phone width.
 - **Private and offline.** No account, no API key and no cloud service. Video and results stay on your computer.
 
 ## Quick start
@@ -99,7 +108,7 @@ The first command creates a folder `.venv` that keeps BikeFit's packages apart f
 
 After a few seconds your browser opens **http://127.0.0.1:8501**. If it doesn't, type that address into the browser yourself. The terminal window is the server: **leave it open while you use BikeFit**. To stop BikeFit, close the window or press `Ctrl+C` in it.
 
-No video yet? Select **See a sample report**, or choose **Use the sample ride** in the video step of a new fit.
+No video yet? Select **Open the example report** on the start page, or choose **Use the sample ride** in the video step of a new measurement.
 
 ### If something goes wrong
 
@@ -136,7 +145,7 @@ For a lighter install, delete the `rtmlib` and `onnxruntime` lines from `require
 | Set the lens at hip height, 2.5–3 m away, in landscape | Keeps the whole bike and rider in frame with little perspective distortion |
 | Use bright, even light and fitted clothing | Helps the tracker find your joints |
 | Pedal normally for 20–30 s on a trainer, at about 85–95 rpm | Gives 20+ strokes to model |
-| Enter your height in the rider step | Converts angles into millimetre adjustments |
+| Enter your height in the question step | Converts angles into millimetre adjustments |
 
 The browser camera check needs a secure page. It works at `http://127.0.0.1` on the same computer. Recording from a phone over your network would need HTTPS, so record on the phone instead and upload the file.
 
@@ -178,7 +187,7 @@ where *A* and *B* are the two limb tracks under each labelling, distances are me
 - Points below 0.35 confidence are discarded.
 - **Hampel filter:** samples more than 3 robust SDs ($1.4826 \cdot \text{MAD}$) from the local median are rejected.
 - Gaps up to 0.2 s are linearly interpolated.
-- Light **zero-phase Savitzky–Golay** smoothing is applied (≈0.12 s window, order 2).
+- **Zero-phase Butterworth low-pass** (2nd order, run forwards and backwards; [`src/filtering.py`](src/filtering.py)). The cutoff comes from **Winter's residual analysis** per clip: for a range of cutoffs the RMS residual between raw and filtered track is computed, a line through the noise-dominated upper part gives the noise level, and the cutoff is where the residual curve meets it. It is never set below $1.25 \times 4 f_0$, so the four harmonics of the stroke model at your pedalling frequency $f_0$ survive (7.5 Hz at 90 rpm). If the frame rate is too low for that, a ≈0.12 s Savitzky–Golay window is used instead. On the bundled clips both methods agree within 0.6°; the comparison is in [docs/RESEARCH.md](docs/RESEARCH.md#track-smoothing) and `scripts/compare_filters.py`.
 
 ### 4. Crank geometry and crank angle
 
@@ -255,7 +264,17 @@ Each discipline has published dynamic-fit ranges (table below). These shift with
 - **Back-of-knee pain:** cap over-extension (−3° at the top of the range).
 - **Neck, shoulder or hand pain:** shorter reach and a slightly higher front end.
 
-Each angle is graded **In range**, **Close** (within 3°) or **Adjust**. The fit score is a weighted share in range: knee extension ×3, hip ×2, shoulder ×1.5, knee bend and torso ×1, elbow ×0.5, with partial credit for "Close".
+Each angle is graded **In range**, **Close** (within 3°) or **Adjust**. The fit score is a weighted share in range: knee extension ×3, hip ×2, shoulder ×1.5, knee bend and torso ×1, elbow ×0.5, with partial credit for "Close". The score is a summary only; the verdict of the report comes from the certainty of each reading (next section).
+
+### 9a. Measurement lab: certainty and evidence
+
+Implemented in [`src/evidence.py`](src/evidence.py) and [`src/befund.py`](src/befund.py).
+
+- **Uncertainty interval.** The 95 % interval of a reading is its stroke-bootstrap CI (step 7). When a repeatability study exists, it is widened to $\pm 1.96\,\text{SEM}$ wherever that is larger, so re-filming scatter is included.
+- **Certainty.** The whole interval is compared with the target range: entirely inside is *clearly in range*, entirely outside is *clearly outside*, and an interval that straddles a limit is *within measurement uncertainty of a limit*. A single photo has no stroke model and therefore no certainty.
+- **Evidence level.** Each target range carries the strongest source behind it: *published study*, *practitioner reference* or *estimate*. Study ranges describe the endurance road position, so a profile whose range differs from it is capped at *practitioner reference*. Sources are numbered in the report and listed in [docs/RESEARCH.md](docs/RESEARCH.md).
+- **Verdict.** *Adjust* when a reading is clearly outside, *film again* when one is at a limit, *all clearly in range* otherwise.
+- **Finding report.** Question, method (pose model, strokes, cadence, scale, smoothing, uncertainty source), findings, assessment, plan, follow-up and references are built once on the server and rendered by both the studio and the PDF.
 
 ### 9b. Fit calculations (side view, needs a millimetre scale)
 
@@ -327,11 +346,14 @@ Back roundness needs the MediaPipe engine (RTMPose has no segmentation). Baggy c
 
 ## Front and rear view (beta)
 
-In the video step of a new fit, set **Camera view** to Front or Rear and upload a video filmed straight in front of or behind the bike. BikeFit flags a knee that drifts more than 10° from the hip–ankle line, a pelvis that tilts more than 12° peak to peak, and a left/right difference above 9° (implemented in [`src/frontal.py`](src/frontal.py)). There is no score and no millimetre scale. The thresholds come from the literature and are explained in [docs/RESEARCH.md](docs/RESEARCH.md).
+In the video step of a new measurement, set **Camera view** to Front or Rear and upload a video filmed straight in front of or behind the bike. BikeFit flags a knee that drifts more than 10° from the hip–ankle line, a pelvis that tilts more than 12° peak to peak, and a left/right difference above 9° (implemented in [`src/frontal.py`](src/frontal.py)). There is no score and no millimetre scale. The thresholds come from the literature and are explained in [docs/RESEARCH.md](docs/RESEARCH.md).
 
-## Comparing fits and re-testing
+## History, comparing and re-testing
 
-- **Adjustment round.** Under the plan, *Done: record again* opens the video step as a re-test of this fit, with that fit's rider details (the saddle height is left empty; go back to the rider step to enter the new one, or add it later in the report under *Add body and bike details*). The new fit shows a *Before and after* card against its parent.
+- **History.** *My measurements* is grouped by rider and bike; each rider links to a history view with every reading over time (95 % interval, target band of the newest measurement, re-tests marked).
+- **Repeatability study in the app.** Film three clips without changing anything on the bike (set the camera up again in between), tick them in the history and choose *Evaluate repeatability*. You get SEM and MDC95 per reading; *Use for all comparisons* saves them to `assets/validation.json`.
+
+- **Adjustment round.** Under the plan, *Done: record again* opens the video step as a re-test of this fit, with that fit's rider details (the saddle height is left empty; go back to the question step to enter the new one, or add it later in the report under *Add body and bike details*). The new fit shows a *Before and after* card against its parent.
 - **Real change or noise?** Every compared angle is marked *Real* when the difference is larger than both fits' 95 % ranges combined, $\sqrt{h_a^2 + h_b^2}$, or larger than a validated smallest detectable change (MDC95) if `assets/validation.json` exists.
 - **Left vs right.** Two side-view fits filmed from opposite sides are read as a left/right comparison (knee extension and knee-over-pedal differences, with hints on cleats and leg length).
 - **Side by side.** Both clips are held at the same crank angle (one revolution from the middle of each clip), with the two skeletons overlaid in millimetres at the bottom bracket when both fits have a scale.
@@ -345,11 +367,16 @@ python scripts/repeatability.py --rider anna <fit-id> <fit-id> <fit-id> --rider 
 python scripts/bland_altman.py measurements.csv --plot output/validation
 ```
 
-`repeatability.py` reports SEM, MDC95 = 1.96·√2·SEM (Weir 2005) and, with two or more riders, ICC(2,1) (Shrout & Fleiss 1979). `--write` saves the result to `assets/validation.json`, which the compare view then uses. `bland_altman.py` reports bias and 95 % limits of agreement (Bland & Altman 1986).
+`repeatability.py` reports SEM, MDC95 = 1.96·√2·SEM (Weir 2005) and, with two or more riders, ICC(2,1) (Shrout & Fleiss 1979). `--write` saves the result to `assets/validation.json`, which widens the uncertainty intervals and drives the compare view (the history view writes the same file for a single rider). `bland_altman.py` reports bias and 95 % limits of agreement (Bland & Altman 1986).
+
+```bash
+# Compare track smoothing methods on the same keypoints (example clips by default):
+python scripts/compare_filters.py --json output/filters.json
+```
 
 ## Language
 
-The studio and the PDF are available in English and German (Settings → Language; the default follows the browser). Server-written text (recommendations, warnings, coach notes, PDF) is translated with `src/i18n.py` and the catalog in `src/locale_de.py`; the interface uses `src/web/static/js/i18n.js` and `locale-de.js`. English strings are the keys, so a missing translation falls back to English.
+The studio and the PDF are available in English and German (Settings → Language; the default follows the browser). Server-written text (recommendations, warnings, the finding report, progress messages, PDF) is translated with `src/i18n.py` and the catalog in `src/locale_de.py`; the interface uses `src/web/static/js/i18n.js` and `locale-de.js`. English strings are the keys, so a missing translation falls back to English.
 
 ## Limitations
 
@@ -365,7 +392,8 @@ The studio and the PDF are available in English and German (Settings → Languag
 python src/analyze_video.py -i assets/examples/videos/tes2.mp4 -p tri_tt --rider_height 170 -op output/fit.pdf
 python src/analyze_video.py -i assets/examples/videos/tes1.mp4 -p tri_tt -op output/tes1.pdf -ov output/tes1.mp4
 python src/analyze_image.py -i assets/examples/images/1.jpg -p road_endurance -op output/photo.pdf
-python scripts/build_demo.py      # rebuild the bundled sample report
+python scripts/build_demo.py      # rebuild the bundled example (--video, --profile, --title, --rider, --lang)
+python -m src.schema > docs/result-schema.json   # regenerate the result schema
 python -m pytest -q               # run the test suite
 ```
 
@@ -379,19 +407,28 @@ src/
   frontal.py                Front/rear view: knee tracking, pelvic rock, symmetry (beta)
   video_export.py           Side-by-side analysis video (ride + live posture panel)
   engine.py                 Video/photo analysis pipeline and scoring
+  filtering.py              Zero-phase Butterworth smoothing with residual-analysis cutoff
+  evidence.py               Uncertainty interval, certainty and evidence level per reading
+  befund.py                 Structured finding report shared by studio and PDF
+  history.py                Rider/bike history and in-app repeatability studies
+  schema.py                 The stored result as pydantic models (docs/result-schema.json)
   pose_backends.py          MediaPipe and RTMPose adapters
   fit_profiles.py           Target ranges, personalisation, recommendations
   fitcalc.py                Stroke model, what-if, crank length, ankle, fit coordinates, aero
   validation.py             Repeatability (ICC, SEM, MDC) and Bland-Altman statistics
   i18n.py · locale_de.py    Translations for server-written text
-  report.py · coach.py      PDF report and plain-language coach notes
+  report.py                 PDF finding report
+  coach.py                  Plain-language coach notes (API only)
   web/app.py                REST API: background jobs, saved fits, media, PDF
-  web/static/               The studio UI (HTML, CSS, ES modules; no build step)
+  web/static/               The studio UI (HTML, CSS, ES modules; no build step);
+                            protocol.js renders the report, history.js the history view
 assets/demo/                Pre-computed sample fit shown on first launch
 assets/examples/            Sample videos (incl. two portrait TT-bike clips, tes1/tes2) and photos
 scripts/build_demo.py       Regenerates assets/demo
 scripts/repeatability.py    Measurement repeatability from repeated fits
 scripts/bland_altman.py     Agreement with a reference method
+scripts/compare_filters.py  Butterworth vs Savitzky-Golay on the same keypoints
+docs/RESEARCH.md            Sources for every target range, filter comparison
 tests/                      Unit tests for the maths, scoring and reports
 ```
 
@@ -411,7 +448,7 @@ BikeFit can use [Ultralytics YOLO pose](https://github.com/ultralytics/ultralyti
 
 2. Pick the engine, either in the studio or on the command line.
 
-   - **Studio:** run `python app.py`, then in the video step of a new fit choose **Ultralytics YOLO** in the engine selector. It only appears once `ultralytics` is installed.
+   - **Studio:** run `python app.py`, then in the video step of a new measurement choose **Ultralytics YOLO** in the engine selector. It only appears once `ultralytics` is installed.
    - **Command line:**
 
      ```bash
@@ -437,4 +474,4 @@ MIT, see [LICENSE](LICENSE).
 
 ## Credits
 
-BikeFit is based on [OpenVelo](https://github.com/pgeedh/OpenVelo) by Pruthvi Omkar Geedh (MIT). The front/rear idea, the list of sources and the green/amber/red presentation were inspired by [bike-fit-analyzer](https://github.com/doniwirawan/bike-fit-analyzer); no code from it is used.
+BikeFit started from [OpenVelo](https://github.com/pgeedh/OpenVelo) by Pruthvi Omkar Geedh (MIT); the pose pipeline and stroke model still build on it. The front/rear idea, the list of sources and the green/amber/red presentation were inspired by [bike-fit-analyzer](https://github.com/doniwirawan/bike-fit-analyzer); no code from it is used.
