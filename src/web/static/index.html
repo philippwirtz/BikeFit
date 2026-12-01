@@ -391,18 +391,18 @@
           </nav>
 
           <div class="run">
-            <div class="run-dial-wrap">
-              <div class="run-dial" id="progress-bar" role="progressbar" aria-labelledby="progress-title" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div>
-            </div>
-            <div class="run-side">
+            <div class="run-head">
+              <span class="run-pct" id="progress-pct">0%</span>
               <p class="run-msg" id="progress-msg" role="status">Uploading</p>
-              <ol class="stage-list" id="stage-list">
-                <li data-stage="upload">Upload</li>
-                <li data-stage="detect">Pose model</li>
-                <li data-stage="track">Joint tracking</li>
-                <li data-stage="model">Stroke model</li>
-                <li data-stage="report">Finding report</li>
-              </ol>
+            </div>
+            <ol class="seg-bar" id="progress-bar" role="progressbar" aria-labelledby="progress-title" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+              <li data-stage="upload" style="flex-grow: 2"><span class="seg"><span class="seg-fill"></span></span><span class="seg-label">Upload</span></li>
+              <li data-stage="detect" style="flex-grow: 3"><span class="seg"><span class="seg-fill"></span></span><span class="seg-label">Pose model</span></li>
+              <li data-stage="track" style="flex-grow: 75"><span class="seg"><span class="seg-fill"></span></span><span class="seg-label">Joint tracking</span></li>
+              <li data-stage="model" style="flex-grow: 12"><span class="seg"><span class="seg-fill"></span></span><span class="seg-label">Stroke model</span></li>
+              <li data-stage="report" style="flex-grow: 8"><span class="seg"><span class="seg-fill"></span></span><span class="seg-label">Finding report</span></li>
+            </ol>
+            <div class="run-side">
             <div id="progress-error" hidden>
               <div class="error-box">
                 <svg class="icon"><use href="#i-triangle-alert"/></svg>

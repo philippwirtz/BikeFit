@@ -432,47 +432,31 @@ function logStep(msg) {
 }
 
 /**
- * Progress as one turn of the crank: the arc fills clockwise from top dead centre and the crank
- * arm points at the current fraction, with the same crank-angle marks as the knee chart.
+ * Progress as one segment per analysis stage. Segment widths follow the share of the progress
+ * fraction the server gives each stage (tracking is about three quarters of the run), so the bar
+ * shows honestly how much is left. Done stages are full, the running one fills live.
  */
-const DIAL = { r: 104, c: 130 };
-function runDial() {
-  const { r, c } = DIAL;
-  const at = (deg, rad) => [c + rad * Math.sin((deg * Math.PI) / 180), c - rad * Math.cos((deg * Math.PI) / 180)];
-  const marks = [[0, "TDC"], [90, "3 o'clock"], [180, "BDC"], [270, "9 o'clock"]];
-  const g = svg("svg", { viewBox: "0 0 260 260", class: "dial-svg", "aria-hidden": "true" },
-    svg("circle", { class: "dial-track", cx: c, cy: c, r }),
-    svg("circle", { class: "dial-arc", id: "dial-arc", cx: c, cy: c, r, pathLength: 100, "stroke-dasharray": "0 100", transform: `rotate(-90 ${c} ${c})` }),
-    ...Array.from({ length: 24 }, (_, i) => {
-      const [x1, y1] = at(i * 15, r - (i % 6 === 0 ? 14 : 8));
-      const [x2, y2] = at(i * 15, r - 3);
-      return svg("line", { class: i % 6 === 0 ? "dial-tick major" : "dial-tick", x1, y1, x2, y2 });
-    }),
-    ...marks.map(([deg, label]) => {
-      const [x, y] = at(deg, r + 16);
-      return svg("text", { class: "dial-label", x, y: y + 4, "text-anchor": deg === 90 ? "start" : deg === 270 ? "end" : "middle" }, t(label));
-    }),
-    svg("g", { class: "dial-crank", id: "dial-crank", style: `transform-origin: ${c}px ${c}px` },
-      svg("line", { class: "dial-arm", x1: c, y1: c, x2: c, y2: c - r + 22 }),
-      svg("rect", { class: "dial-pedal", x: c - 11, y: c - r + 17, width: 22, height: 10, rx: 3 })),
-    svg("circle", { class: "dial-ring", cx: c, cy: c, r: 30 }),
-    svg("circle", { class: "dial-hub", cx: c, cy: c, r: 6 }));
-  return h("div", { class: "dial" }, g, h("div", { class: "dial-center" }, h("span", { class: "run-pct", id: "progress-pct" }, "0%")));
-}
+const STAGE_SPAN = { upload: [0, 0.02], detect: [0.02, 0.05], track: [0.05, 0.8], model: [0.8, 0.92], report: [0.92, 1] };
 
 function setProgress(frac, msg, stage) {
-  const p = Math.round(Math.max(0, Math.min(1, frac)) * 100);
-  if (!$("#dial-arc")) $("#progress-bar").replaceChildren(runDial());
-  $("#dial-arc").setAttribute("stroke-dasharray", `${p} 100`);
-  $("#dial-crank").style.transform = `rotate(${p * 3.6}deg)`;
+  const f = Math.max(0, Math.min(1, frac));
+  const p = Math.round(f * 100);
   $("#progress-bar").setAttribute("aria-valuenow", String(p));
   $("#progress-pct").textContent = `${p}%`;
+  const label = $(`#progress-bar [data-stage="${stage}"] .seg-label`)?.textContent;
+  if (label) $("#progress-bar").setAttribute("aria-valuetext", `${p}%, ${label}`);
   if (msg) {
     $("#progress-msg").textContent = progressText(msg);
     logStep(msg);
   }
   const si = STAGES.indexOf(stage);
-  $$("#stage-list li").forEach((li, i) => (li.dataset.state = i < si ? "done" : i === si ? "active" : "todo"));
+  $$("#progress-bar li").forEach((li, i) => {
+    const [a, b] = STAGE_SPAN[li.dataset.stage];
+    li.style.flexGrow = String(Math.round((b - a) * 100));
+    const fill = i < si ? 1 : i > si ? 0 : stage === "report" && f >= 1 ? 1 : Math.max(0.04, Math.min(1, (f - a) / (b - a)));
+    li.querySelector(".seg-fill").style.width = `${fill * 100}%`;
+    li.dataset.state = i < si ? "done" : i === si ? "active" : "todo";
+  });
 }
 
 function showJobError(msg) {
@@ -487,7 +471,6 @@ function showJobError(msg) {
 
 function watchJob(id) {
   clearTimeout(pollTimer);
-  $("#progress-bar").replaceChildren(runDial());
   $("#progress-bar").classList.remove("is-stopped");
   $("#progress-error").hidden = true;
   $("#progress-title").textContent = "Measurement running";

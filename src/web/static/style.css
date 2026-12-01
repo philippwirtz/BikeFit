@@ -619,35 +619,29 @@ legend { padding: 0; }
 /* Progress view                                                       */
 /* ------------------------------------------------------------------ */
 .progress-view .wizard-steps { margin-bottom: var(--s-8); }
-.run { display: grid; gap: var(--s-8); align-items: start; }
-@media (min-width: 820px) { .run { grid-template-columns: 300px minmax(0, 1fr); } }
-.run-dial-wrap { display: grid; justify-items: center; }
-.dial { width: min(300px, 80vw); }
-.dial-svg { aspect-ratio: 1; }
-.dial-svg { display: block; width: 100%; height: auto; overflow: visible; }
-.dial-track { fill: none; stroke: var(--color-surface-inset); stroke-width: 10; }
-.dial-arc { fill: none; stroke: var(--color-accent-graphic); stroke-width: 10; stroke-linecap: round; transition: stroke-dasharray 500ms var(--ease-out); }
-.dial-tick { stroke: var(--color-border-strong); stroke-width: 1.5; }
-.dial-tick.major { stroke: var(--color-text-muted); stroke-width: 2; }
-.dial-label { fill: var(--color-text-muted); font-size: 10.5px; font-family: var(--font-sans); }
-.dial-crank { transition: transform 500ms var(--ease-out); }
-.dial-arm { stroke: var(--color-text); stroke-width: 7; stroke-linecap: round; }
-.dial-pedal { fill: var(--color-text); }
-.dial-ring { fill: var(--color-bg); stroke: var(--color-text); stroke-width: 3; }
-.dial-hub { fill: var(--color-accent-graphic); }
-.dial-center { display: grid; justify-items: center; margin-top: var(--s-4); }
-.is-stopped .dial-arc { stroke: var(--color-fix); }
-@media (prefers-reduced-motion: reduce) { .dial-arc, .dial-crank { transition: none; } }
-.run-pct { display: block; font-size: 3.5rem; line-height: 1; font-weight: 700; font-stretch: var(--wdth-readout); font-variant-numeric: tabular-nums; }
+.run { display: grid; gap: var(--s-6); }
+.run-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s-2) var(--s-5); }
+.run-pct { font-size: clamp(3.5rem, 2.4rem + 4vw, 5rem); line-height: 0.9; font-weight: 700; font-stretch: var(--wdth-readout); font-variant-numeric: tabular-nums; }
+.run-msg { font-size: 1.25rem; font-weight: 600; font-stretch: var(--wdth-tight); }
 .run-side { display: grid; gap: var(--s-5); min-width: 0; }
-.run-msg { font-size: 1.25rem; font-weight: 600; font-stretch: var(--wdth-tight); min-height: 1.5em; }
-.stage-list { list-style: none; padding: 0; display: grid; gap: var(--s-2); counter-reset: stage; }
-.stage-list li { counter-increment: stage; display: flex; align-items: center; gap: var(--s-3); color: var(--color-text-muted); font-size: 0.9375rem; }
-.stage-list li::before { content: ""; width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--color-border-strong); flex: none; }
-.stage-list [data-state="done"] { color: var(--color-text-secondary); }
-.stage-list [data-state="done"]::before { background: var(--color-accent-graphic); border-color: var(--color-accent-graphic); }
-.stage-list [data-state="active"] { color: var(--color-text); font-weight: 600; }
-.stage-list [data-state="active"]::before { border-color: var(--color-accent-graphic); box-shadow: 0 0 0 4px var(--color-accent-soft); }
+
+/* Segmented progress: one segment per stage, width = the stage's share of the run */
+.seg-bar { list-style: none; padding: 0; display: flex; gap: 4px; }
+.seg-bar li { flex: 1 1 0; min-width: max-content; display: grid; gap: var(--s-2); }
+.seg { display: block; height: 10px; border-radius: 5px; background: var(--color-surface-inset); overflow: hidden; }
+.seg-fill { display: block; height: 100%; width: 0; border-radius: inherit; background: var(--color-accent-graphic); transition: width 450ms var(--ease-out); }
+.seg-label { font-size: 0.8125rem; color: var(--color-text-muted); line-height: 1.25; padding-right: var(--s-2); }
+.seg-bar [data-state="done"] .seg-label { color: var(--color-text-secondary); }
+.seg-bar [data-state="active"] .seg-label { color: var(--color-text); font-weight: 600; }
+.seg-bar [data-state="active"] .seg { background: color-mix(in oklab, var(--color-accent-soft) 70%, var(--color-surface-inset)); }
+.is-stopped [data-state="active"] .seg-fill { background: var(--color-fix); }
+.is-stopped [data-state="active"] .seg { box-shadow: none; }
+@media (prefers-reduced-motion: reduce) { .seg-fill { transition: none; } }
+@media (max-width: 560px) {
+  /* Narrow screens: the status line above names the stage, labels would only wrap */
+  .seg-bar li { min-width: 1.5rem; gap: 0; }
+  .seg-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
 .run-log-wrap { padding: var(--s-4) var(--s-5); border-radius: var(--r-md); background: var(--color-surface); border: 1px solid var(--color-border); }
 .run-log-wrap .t-h3 { margin-bottom: var(--s-3); }
 .run-log { list-style: none; padding: 0; display: grid; gap: 6px; font-size: 0.875rem; }
